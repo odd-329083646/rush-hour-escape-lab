@@ -7,7 +7,8 @@ import { useI18n } from "@/lib/i18n";
 import { useHints } from "@/hooks/use-hints";
 import type { HintType } from "@/engine/hints";
 import type { Car, Move } from "@/engine/game";
-import { useGameEngine, movementRange, blockerOf as findBlocker } from "@/hooks/useGameEngine";
+import { soundEngine } from "@/audio/soundEngine";
+import { useGameEngine, movementRange, blockerOf as findBlocker, dragMoveIntent } from "@/hooks/useGameEngine";
 
 const ARROW: Record<Move, string> = { up: "↑", down: "↓", left: "←", right: "→" };
 
@@ -45,7 +46,8 @@ export function useDailyGame({
   const [hidden, setHidden] = useState<Set<string>>(new Set());
 
   const [bumps, setBumps] = useState(0);
-  const [warn, setWarn] = useState<string | null>(null);
+  const [bumpRecoveryUsed, setBumpRecoveryUsed] = useState(false);
+  const [warn, setWarn] = useState<{ text: string; key: number } | null>(null);
   const rewards = useRewardSystem();
   const [coins, setCoins] = useState(0);
   useEffect(() => setCoins(rewards.coins), [rewards.coins]);
@@ -102,6 +104,7 @@ export function useDailyGame({
     setMoves(0);
     setWonAt(null);
     setBumps(0);
+    setBumpRecoveryUsed(false);
     setResult(null);
     setWarn(null);
     setMove(null);
@@ -132,12 +135,20 @@ export function useDailyGame({
     : 0;
   const started = startedAt !== null;
 
-  const flash = useCallback((t: string) => {
-    setWarn(t);
-    setTimeout(() => setWarn((w) => (w === t ? null : w)), 1600);
+  const flash = useCallback((text: string) => {
+    const key = Date.now();
+    setWarn({ text, key });
+    setTimeout(() => setWarn((warn) => (warn?.key === key ? null : warn)), 1600);
   }, []);
 
+  const chargeHint = (type: HintType): string | null => {
+    if (hints.charge(type)) return null;
+    const have = blApi.rewards.getCoins(storage);
+    return t("hintCost", { cost: blApi.constants.hintCosts[type], have });
+  };
+
   const useHint = async (type: HintType, id?: string): Promise<string | void> => {
+    if (type === "reveal" && hidden.size === 0) return t("hintNoHidden");
     if (!started || result || failed || !blApi.hints.available(type, "medium", hidden, []))
       return t("noHint");
     const currentCoins = blApi.rewards.getCoins(storage);
@@ -150,22 +161,27 @@ export function useDailyGame({
           ? blApi.game.getNextBestMove(cars)
           : await blApi.game.findNextMove(cars).catch(() => null);
       if (!nextMove || before !== currentCars.current) return t("noHint");
-      if (!hints.charge(type)) return t("noHint");
+      const chargeError = chargeHint(type);
+      if (chargeError) return chargeError;
       setSel(nextMove.id);
       setMove(nextMove.move);
       setSteps(nextMove.steps);
       flash(t("hintMsg", { id: nextMove.id, arrow: ARROW[nextMove.move], steps: nextMove.steps }));
     } else if (type === "peek") {
-      if (!hints.charge(type)) return t("noHint");
+      const chargeError = chargeHint(type);
+      if (chargeError) return chargeError;
       hints.startPeek();
+      return t("hintPeekActive");
     } else if (type === "reveal") {
       if (!id || !hidden.has(id)) return t("noHint");
-      if (!hints.charge(type)) return t("noHint");
+      const chargeError = chargeHint(type);
+      if (chargeError) return chargeError;
       setHidden((previous) => {
         const next = new Set(previous);
         next.delete(id);
         return next;
       });
+      return t("hintRevealed", { id });
     }
   };
 
@@ -361,20 +377,24 @@ remoteScore,
     if (e.currentTarget.hasPointerCapture(e.pointerId))
       e.currentTarget.releasePointerCapture(e.pointerId);
     const raw = c.dir === "h" ? e.clientX - d.x : e.clientY - d.y;
-    const offset = Math.max(d.min, Math.min(d.max, raw));
-    const count = Math.round(offset / d.pitch);
-    const direction: Move = c.dir === "h" ? (raw > 0 ? "right" : "left") : raw > 0 ? "down" : "up";
-    if (Math.abs(raw - offset) > 20) {
-      const blocker = blockerOf(c, direction, Math.abs(count) + 1);
-      if (blocker && hidden.has(blocker) && !hints.peek) {
-        setBumps((n) => n + 1);
-        flash(t("bumpedInvisible"));
-      }
+    const intent = dragMoveIntent(cars, c, raw, d.pitch);
+    const count = intent.clampedSteps;
+    const direction = intent.direction;
+    const hiddenCollision = Boolean(
+      intent.blocker && hidden.has(intent.blocker) && !hints.peek,
+    );
+    if (hiddenCollision) {
+      setBumps((n) => n + 1);
+      soundEngine.playCollision();
     }
-    if (!count) return;
+    if (!count) {
+      if (hiddenCollision) flash(t("bumpedInvisible"));
+      return;
+    }
     setMove(direction);
     setSteps(Math.abs(count));
     void go(direction, c.id, Math.abs(count));
+    if (hiddenCollision) flash(t("bumpedInvisible"));
   };
 
   const label = new Date(`${date}T12:00:00`).toLocaleDateString(lang === "he" ? "he-IL" : "en-GB", {
@@ -393,6 +413,7 @@ remoteScore,
       const next = applyLife(option, { moves, bumps });
       setMoves(next.moves);
       setBumps(next.bumps);
+      if (option === "bump") setBumpRecoveryUsed(true);
       setWarn(null);
       return true;
     },
@@ -430,6 +451,8 @@ remoteScore,
     setHidden,
     bumps,
     setBumps,
+    bumpRecoveryUsed,
+    setBumpRecoveryUsed,
     warn,
     setWarn,
     coins,

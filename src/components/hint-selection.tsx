@@ -1,5 +1,5 @@
-import { toast } from "sonner";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { ArrowRight, Coins, Eye, ScanEye, ListChecks, X } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -38,33 +38,41 @@ export function HintSelection({
 }) {
   const { t } = useI18n();
   const [selecting, setSelecting] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
   useEffect(() => {
     if (!open) {
       setSelecting(false);
-      setMessage(null);
+      setAnalyzing(false);
     }
   }, [open]);
   const use = (type: HintType, id?: string) => {
     const response = onUse(type, id);
     if (response instanceof Promise) {
-      onOpenChange(false);
+      setAnalyzing(true);
       void response
-        .then((message) => {
-          if (message) toast(message);
+        .then((nextMessage) => {
+          setAnalyzing(false);
+          if (nextMessage) toast(nextMessage);
+          onOpenChange(false);
         })
-        .catch(() => toast(t("noHint")));
+        .catch(() => {
+          setAnalyzing(false);
+          toast(t("noHint"));
+          onOpenChange(false);
+        });
       return;
     }
-    if (response) setMessage(response);
-    else onOpenChange(false);
+    if (response) {
+      toast(response);
+      if (type === "reveal") setSelecting(false);
+    }
+    onOpenChange(false);
   };
   return (
     <Dialog
       open={open}
       onOpenChange={(value) => {
         setSelecting(false);
-        setMessage(null);
         onOpenChange(value);
       }}
     >
@@ -103,10 +111,25 @@ export function HintSelection({
                 variant="outline"
                 className="h-auto justify-start gap-3 whitespace-normal py-3 text-start"
                 disabled={
-                  !blApi.hints.available(type, level, hidden, plan) ||
-                  coins < blApi.constants.hintCosts[type]
+                  analyzing ||
+                  (type !== "reveal" && !blApi.hints.available(type, level, hidden, plan))
                 }
-                onClick={() => (type === "reveal" ? setSelecting(true) : use(type))}
+                onClick={() => {
+                  if (type === "reveal") {
+                    if (hidden.size === 0) {
+                      setSelecting(false);
+                      toast(t("hintNoHidden"));
+                      onOpenChange(false);
+                    } else {
+                      setSelecting(true);
+                    }
+                  } else {
+                    if (type === "peek") {
+                      onOpenChange(false);
+                    }
+                    use(type);
+                  }
+                }}
               >
                 <Icon className="h-5 w-5 shrink-0 text-primary" />
                 <span className="flex-1">{t(title)}</span>
@@ -118,9 +141,9 @@ export function HintSelection({
             ))}
           </div>
         )}
-        {message && (
+        {analyzing && (
           <p role="status" className="text-sm text-primary">
-            {message}
+            {t("hintAnalyzing")}
           </p>
         )}
       </DialogContent>

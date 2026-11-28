@@ -1,4 +1,6 @@
-import type { Car, HintResult } from "@/engine/game";
+import { getNextBestMove, type Car, type HintResult } from "@/engine/game";
+
+let activeHintWorker: Worker | null = null;
 
 /** Expensive BFS runs on a separate worker, never during a pointer event. */
 function analyze<T>(request: {
@@ -11,9 +13,11 @@ function analyze<T>(request: {
       reject(new Error("Worker unavailable"));
       return;
     }
+    if (request.kind === "hint" && activeHintWorker) activeHintWorker.terminate();
     const worker = new Worker(new URL("../engine/puzzle.worker.ts", import.meta.url), {
       type: "module",
     });
+    if (request.kind === "hint") activeHintWorker = worker;
     const timeout = setTimeout(() => {
       worker.terminate();
       reject(new Error("Analysis timed out"));
@@ -21,6 +25,7 @@ function analyze<T>(request: {
     const close = () => {
       clearTimeout(timeout);
       worker.terminate();
+      if (activeHintWorker === worker) activeHintWorker = null;
     };
     worker.onmessage = (event: MessageEvent<{ result: T; error?: string }>) => {
       close();
@@ -36,4 +41,10 @@ function analyze<T>(request: {
 }
 export const generatePuzzle = (minPar = 7) =>
   analyze<{ par: number; cars: Car[] }>({ kind: "generate", minPar });
-export const findNextMove = (cars: Car[]) => analyze<HintResult | null>({ kind: "hint", cars });
+export const findNextMove = async (cars: Car[]) => {
+  try {
+    return await analyze<HintResult | null>({ kind: "hint", cars });
+  } catch {
+    return getNextBestMove(cars);
+  }
+};

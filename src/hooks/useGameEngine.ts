@@ -19,6 +19,22 @@ export function movementRange(cars: Car[], car: Car, plan = false) {
     fwd++;
   return { back, fwd };
 }
+export function dragMoveIntent(cars: Car[], car: Car, rawPixels: number, pitch: number) {
+  if (pitch <= 0) {
+    return { direction: car.dir === "h" ? "right" as Move : "down" as Move, clampedPixels: 0, clampedSteps: 0, intendedSteps: 0, blocker: undefined };
+  }
+  const range = movementRange(cars, car);
+  const clampedPixels = Math.max(-range.back * pitch, Math.min(range.fwd * pitch, rawPixels));
+  const clampedSteps = Math.round(clampedPixels / pitch);
+  const intendedSteps = Math.max(1, Math.abs(Math.ceil(rawPixels / pitch)));
+  const direction: Move = car.dir === "h"
+    ? (rawPixels > 0 ? "right" : "left")
+    : (rawPixels > 0 ? "down" : "up");
+  const crossedLimit = intendedSteps > Math.abs(clampedSteps);
+  const blocker = crossedLimit ? blockerOf(cars, car, direction, intendedSteps) : undefined;
+  return { direction, clampedPixels, clampedSteps, intendedSteps, blocker };
+}
+
 export function blockerOf(cars: Car[], car: Car, move: Move, steps: number) {
   if ((car.dir === "h") !== (move === "left" || move === "right")) return undefined;
   const d = move === "right" || move === "down" ? 1 : -1;

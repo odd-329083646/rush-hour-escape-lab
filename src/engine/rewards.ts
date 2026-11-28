@@ -41,7 +41,9 @@ export function saveLevelProgress(
   const isFirstSolve = !prev || (prev.stars ?? 0) === 0;
 
   // מעדכנים אם זו פעם ראשונה או שהתוצאה טובה יותר
-  const newStars = Math.max(stars, prev?.stars ?? 0);
+  const newStars = collisionRecovered
+    ? Math.min(1, Math.max(stars, prev?.stars ?? 0))
+    : Math.max(stars, prev?.stars ?? 0);
   const newBestTime = prev ? Math.min(timeInSeconds, prev.bestTime) : timeInSeconds;
   const newBestMoves = prev ? Math.min(moves, prev.bestMoves) : moves;
 

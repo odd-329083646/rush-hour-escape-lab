@@ -168,6 +168,7 @@ export interface BlApi {
       elapsedSeconds: number,
       bumps?: number,
       storage?: StoragePort,
+      collisionRecovered?: boolean,
     ): SaveProgressResult;
   };
   profile: {
@@ -285,8 +286,16 @@ export function createBlApi(deps: {
       spendCoins: (amount, s = storage) => spendCoins(amount, s),
       awardOnce: (flagKey, amount, s = storage) => awardOnce(flagKey, amount, s),
       getSavedProgress: (level, s = storage) => getSavedProgress(level, s),
-      saveLevelProgress: (level, index, moves, par, elapsedSeconds, bumps = 0, s = storage) =>
-        saveLevelProgress(level, index, moves, par, elapsedSeconds, bumps, s),
+      saveLevelProgress: (
+        level,
+        index,
+        moves,
+        par,
+        elapsedSeconds,
+        bumps = 0,
+        s = storage,
+        collisionRecovered = false,
+      ) => saveLevelProgress(level, index, moves, par, elapsedSeconds, bumps, s, collisionRecovered),
     },
     profile: {
       countries: COUNTRIES,

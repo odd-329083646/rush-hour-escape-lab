@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { Car, Move } from "@/engine/game";
 import { useI18n } from "@/lib/i18n";
 import type { RaceState } from "@/engine/tournament";
-import { movementRange } from "@/hooks/useGameEngine";
+import { movementRange, dragMoveIntent } from "@/hooks/useGameEngine";
 
 export function useTournamentBoard({
   state,
@@ -97,7 +97,7 @@ export function useTournamentBoard({
     if (!dragEnabled || !start || start.id !== car.id || start.pointerId !== event.pointerId)
       return null;
     const raw = car.dir === "h" ? event.clientX - start.x : event.clientY - start.y;
-    return { start, pixels: Math.max(start.min, Math.min(start.max, raw)) };
+    return { start, raw, pixels: Math.max(start.min, Math.min(start.max, raw)) };
   };
   const up = (car: Car, event: PointerEvent<HTMLButtonElement>) => {
     const result = offset(car, event);
@@ -106,13 +106,10 @@ export function useTournamentBoard({
     if (event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
     if (!dragEnabled || !result || blocked) return;
-    const cells = Math.round(result.pixels / result.start.pitch);
-    if (cells)
-      onMove(
-        car.id,
-        car.dir === "h" ? (cells > 0 ? "right" : "left") : cells > 0 ? "down" : "up",
-        Math.abs(cells),
-      );
+    const intent = dragMoveIntent(state.cars, car, result.raw, result.start.pitch);
+    if (intent.blocker) return;
+    const cells = intent.clampedSteps;
+    if (cells) onMove(car.id, intent.direction, Math.abs(cells));
   };
   return {
     t,

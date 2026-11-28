@@ -8,7 +8,7 @@ import type { Car, Level, Move } from "@/engine/game";
 import { useI18n } from "@/lib/i18n";
 import { useHints } from "@/hooks/use-hints";
 import type { HintType } from "@/engine/hints";
-import { useGameEngine, movementRange, blockerOf } from "@/hooks/useGameEngine";
+import { useGameEngine, movementRange, blockerOf, dragMoveIntent } from "@/hooks/useGameEngine";
 
 const ARROW: Record<Move, string> = { up: "↑", down: "↓", left: "←", right: "→" };
 type Planned = { id: string; move: Move; steps: number };
@@ -147,6 +147,13 @@ export function useStandardGame(level: Level) {
 
   const markWon = (finalMoves = moves) => {
     if (won) return;
+    if (
+      bumpRecoveryUsed &&
+      (invisibleBumps >= 3 || finalMoves > puzzle.par + 6)
+    ) {
+      setFailReason(invisibleBumps >= 3 ? "bumps" : "moves");
+      return;
+    }
     setWonAt(Date.now());
     setSel(null);
 
@@ -164,6 +171,7 @@ export function useStandardGame(level: Level) {
       timeInSeconds,
       invisibleBumps,
       storage,
+      bumpRecoveryUsed,
     );
 
     setWonStars(stars);
@@ -178,7 +186,11 @@ export function useStandardGame(level: Level) {
   };
 
   const evaluateBoardAfterMove = (updatedCars: Car[], nextMoves: number) => {
-    if (blApi.game.isSolved(updatedCars)) {
+    if (bumpRecoveryUsed && invisibleBumps >= 3) {
+      setFailReason("bumps");
+    } else if (bumpRecoveryUsed && nextMoves > puzzle.par + 6) {
+      setFailReason("moves");
+    } else if (blApi.game.isSolved(updatedCars)) {
       markWon(nextMoves);
     } else if (nextMoves > puzzle.par + 6) {
       setFailReason("moves");
@@ -217,7 +229,14 @@ export function useStandardGame(level: Level) {
     setTimeout(() => setWarn((w) => (w?.key === key ? null : w)), 1800);
   };
 
+  const chargeHint = (type: HintType): string | null => {
+    if (hints.charge(type)) return null;
+    const have = blApi.rewards.getCoins(storage);
+    return t("hintCost", { cost: blApi.constants.hintCosts[type], have });
+  };
+
   const useHint = async (type: HintType, id?: string): Promise<string | void> => {
+    if (type === "reveal" && hidden.size === 0) return t("hintNoHidden");
     if (!started || won || failed || simulating || !blApi.hints.available(type, level, hidden, plan))
       return t("noHint");
     const currentCoins = blApi.rewards.getCoins(storage);
@@ -231,26 +250,32 @@ export function useStandardGame(level: Level) {
           : await blApi.game.findNextMove(cars).catch(() => null);
       if (before !== currentCars.current || !startedRef.current) return t("noHint");
       if (!nextMove) return t("noHint");
-      if (!hints.charge(type)) return t("noHint");
+      const chargeError = chargeHint(type);
+      if (chargeError) return chargeError;
       setSel(nextMove.id);
       setMove(nextMove.move);
       setSteps(nextMove.steps);
       flash(t("hintMsg", { id: nextMove.id, arrow: ARROW[nextMove.move], steps: nextMove.steps }));
     } else if (type === "peek") {
-      if (!hints.charge(type)) return t("noHint");
+      const chargeError = chargeHint(type);
+      if (chargeError) return chargeError;
       hints.startPeek();
+      return t("hintPeekActive");
     } else if (type === "reveal") {
       if (!id || !hidden.has(id)) return t("noHint");
-      if (!hints.charge(type)) return t("noHint");
+      const chargeError = chargeHint(type);
+      if (chargeError) return chargeError;
       setHidden((previous) => {
         const next = new Set(previous);
         next.delete(id);
         return next;
       });
       if (murderer) setMurdererBoard(true);
+      return t("hintRevealed", { id });
     } else {
       const result = blApi.hints.validatePlan(cars, plan);
-      if (!hints.charge(type)) return t("noHint");
+      const chargeError = chargeHint(type);
+      if (chargeError) return chargeError;
       return result.error
         ? t("hintPlanInvalid", { n: (result.failedAt ?? 0) + 1, error: te(result.error) })
         : t("hintPlanValid");
@@ -300,6 +325,7 @@ export function useStandardGame(level: Level) {
     setMsg(t("msgSimulating"));
 
     let currentStepCars = puzzle.cars.map((c) => ({ ...c }));
+    let simulationCollisions = 0;
 
     for (let i = 0; i < plan.length; i++) {
       const p = plan[i];
@@ -308,12 +334,17 @@ export function useStandardGame(level: Level) {
       const r = blApi.game.applyMove(currentStepCars, p.id, p.move, p.steps);
 
       if (r.error) {
+        simulationCollisions += 1;
         soundEngine.playCollision();
-        setCars(currentStepCars.map((c) => ({ ...c })));
+        setWarn({ text: t("planCollision", { n: simulationCollisions }), key: Date.now() });
         await new Promise((res) => setTimeout(res, 500));
-        setSimulating(false);
-        setFailReason("plan");
-        return;
+        if (simulationCollisions >= 3) {
+          setCars(currentStepCars.map((c) => ({ ...c })));
+          setSimulating(false);
+          setFailReason("bumps");
+          return;
+        }
+        continue;
       }
 
       const previousCar = currentStepCars.find((car) => car.id === p.id);
@@ -532,33 +563,34 @@ export function useStandardGame(level: Level) {
 
     setSel(c.id);
     const raw = c.dir === "h" ? dx : dy;
-    const offset = Math.max(d.min, Math.min(d.max, raw));
-    const cellsMoved = Math.round(offset / d.pitch);
+    const intent = dragMoveIntent(cars, c, raw, d.pitch);
+    const cellsMoved = intent.clampedSteps;
 
-    if ((raw > offset + 20 || raw < offset - 20) && (level === "medium" || level === "hard")) {
-      const intendedDir: Move =
-        c.dir === "h" ? (raw > 0 ? "right" : "left") : raw > 0 ? "down" : "up";
-      if (checkInvisibleBump(c, intendedDir, Math.abs(cellsMoved) + 1)) {
-        const newBumps = invisibleBumps + 1;
-        setInvisibleBumps(newBumps);
-        if (newBumps >= 3) {
-          setFailReason("bumps");
-          return;
-        } else {
-          flash(t("invisibleBump", { n: newBumps }));
-        }
-      }
+    let hiddenCollisionCount: number | null = null;
+    if (intent.blocker && hidden.has(intent.blocker) && (level === "medium" || level === "hard" || level === "murderer")) {
+      hiddenCollisionCount = invisibleBumps + 1;
+      setInvisibleBumps(hiddenCollisionCount);
+      soundEngine.playCollision();
     }
 
-    if (cellsMoved === 0) return;
-    const moveDir: Move =
-      c.dir === "h" ? (cellsMoved > 0 ? "right" : "left") : cellsMoved > 0 ? "down" : "up";
+    if (cellsMoved === 0) {
+      if (hiddenCollisionCount !== null) {
+        flash(t("invisibleBump", { n: hiddenCollisionCount }));
+        if (hiddenCollisionCount >= 3) setFailReason("bumps");
+      }
+      return;
+    }
+    const moveDir: Move = intent.direction;
     const calculatedSteps = Math.abs(cellsMoved);
     setMove(moveDir);
     setSteps(Math.min(4, calculatedSteps));
 
     if (murderer) {
       setPlan((p) => [...p, { id: c.id, move: moveDir, steps: calculatedSteps }]);
+      if (hiddenCollisionCount !== null) {
+        flash(t("invisibleBump", { n: hiddenCollisionCount }));
+        if (hiddenCollisionCount >= 3) setFailReason("bumps");
+      }
       return;
     }
 
@@ -566,6 +598,10 @@ export function useStandardGame(level: Level) {
     if (r.error) return flash(te(r.error));
     setWarn(null);
     evaluateBoardAfterMove(r.cars, moves + 1);
+    if (hiddenCollisionCount !== null) {
+      flash(t("invisibleBump", { n: hiddenCollisionCount }));
+      if (hiddenCollisionCount >= 3) setFailReason("bumps");
+    }
   };
 
   const tiers = blApi.constants.tiers.map((tier, tierIdx) => ({
@@ -611,6 +647,7 @@ export function useStandardGame(level: Level) {
       const next = applyLife(option, { moves, bumps: invisibleBumps });
       setMoves(next.moves);
       setInvisibleBumps(next.bumps);
+      if (option === "bump") setBumpRecoveryUsed(true);
       setFailReason(null);
       setWarn(null);
       return true;

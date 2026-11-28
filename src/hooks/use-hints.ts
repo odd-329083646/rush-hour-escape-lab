@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { blApi } from "@/engine/blApi";
 import type { HintType } from "@/engine/hints";
-import { spendCoins } from "./useRewardSystem";
 
 const PEEK_DURATION = 3000;
 
@@ -23,7 +22,8 @@ export function useHints(onBalance: (balance: number) => void) {
     [],
   );
   const charge = (type: HintType) => {
-    if (!spendCoins(blApi.constants.hintCosts[type])) return false;
+    const spent = blApi.rewards.spendCoins(blApi.constants.hintCosts[type], storage);
+    if (!spent) return false;
     onBalance(blApi.rewards.getCoins(storage));
     return true;
   };
