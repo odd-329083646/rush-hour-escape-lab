@@ -14,7 +14,7 @@ export function useTutorialLesson({ lesson, onNext }: { lesson: Lesson; onNext: 
   const [sel, setSel] = useState<string | null>(null);
   const [steps, setSteps] = useState(1);
   const [move, setMove] = useState<Move | null>(null);
-  const [started, setStarted] = useState(!lesson.hidden);
+  const [started, setStarted] = useState(lesson.plan ? false : !lesson.hidden);
   const [plan, setPlan] = useState<{ id: string; move: Move; steps: number }[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
   const dragStart = useRef<{

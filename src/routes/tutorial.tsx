@@ -158,7 +158,7 @@ function LessonView({ lesson, onNext }: { lesson: Lesson; onNext: () => void }) 
     directionPosition,
   } = useTutorialLesson({ lesson, onNext });
 
-  const planningPanel = lesson.plan ? (
+  const planningPanel = lesson.plan && started ? (
     <div className="planned-moves-panel panel relative flex max-h-[var(--board)] min-h-0 w-full flex-1 flex-col gap-2 self-start">
       <h2 className="panel-title mb-0">{t("tutPlan")}</h2>
       <ol className="lesson-plan min-h-0 flex-1 overflow-y-auto text-sm">
@@ -200,11 +200,11 @@ function LessonView({ lesson, onNext }: { lesson: Lesson; onNext: () => void }) 
     <div className="flex min-h-0 w-full flex-1 flex-col gap-3" dir="ltr">
       <GameArena
         t={t}
-        plannedMovesLayout={lesson.plan}
+        plannedMovesLayout={lesson.plan && started}
         customCenter={planningPanel}
         controls={{
           started,
-          startLabel: t("tut3Start"),
+          startLabel: t(lesson.plan ? "startSolving" : "tut3Start"),
           onStart: () => setStarted(true),
           move,
           onMoveChange: setMove,
@@ -233,7 +233,7 @@ function LessonView({ lesson, onNext }: { lesson: Lesson; onNext: () => void }) 
           },
         }}
         boardFooter={
-          !lesson.plan && msg ? (
+          (!lesson.plan || !started) && msg ? (
             <p role="alert" className="game-feedback text-center text-sm">
               {msg}
             </p>

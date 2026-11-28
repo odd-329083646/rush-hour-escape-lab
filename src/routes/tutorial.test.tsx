@@ -99,6 +99,9 @@ it("preserves hidden obstacles and queues plans without moving until submission,
   move("A", "Down", 2);
   move("X", "Right", 4);
   fireEvent.click(screen.getByRole("button", { name: "I Understand" }));
+  expect(document.querySelector(".board")).toBeInTheDocument();
+  expect(document.querySelector(".planned-moves-panel")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Start Solving" }));
   expect(document.querySelector(".board")).toBeNull();
   expect(document.querySelector(".planned-moves-panel")).toBeInTheDocument();
   move("O", "Down", 3);
@@ -121,6 +124,7 @@ it("preserves hidden obstacles and queues plans without moving until submission,
   move("A", "Down", 2);
   move("X", "Right", 4);
   fireEvent.click(screen.getByRole("button", { name: "I Understand" }));
+  fireEvent.click(screen.getByRole("button", { name: "Start Solving" }));
   move("O", "Down", 3);
   move("X", "Right", 4);
   fireEvent.click(screen.getByRole("button", { name: "Execute" }));
