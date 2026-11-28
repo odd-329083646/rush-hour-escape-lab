@@ -158,10 +158,50 @@ function LessonView({ lesson, onNext }: { lesson: Lesson; onNext: () => void }) 
     directionPosition,
   } = useTutorialLesson({ lesson, onNext });
 
+  const planningPanel = lesson.plan ? (
+    <div className="planned-moves-panel panel relative flex max-h-[var(--board)] min-h-0 w-full flex-1 flex-col gap-2 self-start">
+      <h2 className="panel-title mb-0">{t("tutPlan")}</h2>
+      <ol className="lesson-plan min-h-0 flex-1 overflow-y-auto text-sm">
+        {plan.length ? (
+          plan.map((entry, i) => (
+            <li key={i}>
+              {i + 1}. {entry.id} {{ up: "↑", down: "↓", left: "←", right: "→" }[entry.move]}{" "}
+              {entry.steps}
+            </li>
+          ))
+        ) : (
+          <li>{t("tutPlanEmpty")}</li>
+        )}
+      </ol>
+      {msg && (
+        <p role="alert" className="game-feedback text-center text-sm">
+          {msg}
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          variant="ghost"
+          className="ctrl"
+          onClick={() => {
+            setPlan([]);
+            setMsg(null);
+          }}
+        >
+          {t("tutClear")}
+        </Button>
+        <Button className="execute" disabled={!plan.length || done} onClick={submit}>
+          {t("tutSubmit")}
+        </Button>
+      </div>
+    </div>
+  ) : null;
+
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-3" dir="ltr">
       <GameArena
         t={t}
+        plannedMovesLayout={lesson.plan}
+        customCenter={planningPanel}
         controls={{
           started,
           startLabel: t("tut3Start"),
@@ -193,7 +233,7 @@ function LessonView({ lesson, onNext }: { lesson: Lesson; onNext: () => void }) 
           },
         }}
         boardFooter={
-          msg ? (
+          !lesson.plan && msg ? (
             <p role="alert" className="game-feedback text-center text-sm">
               {msg}
             </p>
@@ -202,40 +242,6 @@ function LessonView({ lesson, onNext }: { lesson: Lesson; onNext: () => void }) 
         paletteCars={cars}
         paletteDisabled={done}
         onSelectCar={setSel}
-        paletteFooter={
-          lesson.plan ? (
-            <div className="mt-2 flex flex-col gap-2">
-              <h3 className="panel-title">{t("tutPlan")}</h3>
-              <ol className="lesson-plan text-sm">
-                {plan.length ? (
-                  plan.map((entry, i) => (
-                    <li key={i}>
-                      {i + 1}. {entry.id}{" "}
-                      {{ up: "↑", down: "↓", left: "←", right: "→" }[entry.move]} {entry.steps}
-                    </li>
-                  ))
-                ) : (
-                  <li>{t("tutPlanEmpty")}</li>
-                )}
-              </ol>
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  variant="ghost"
-                  className="ctrl"
-                  onClick={() => {
-                    setPlan([]);
-                    setMsg(null);
-                  }}
-                >
-                  {t("tutClear")}
-                </Button>
-                <Button className="execute" disabled={!plan.length || done} onClick={submit}>
-                  {t("tutSubmit")}
-                </Button>
-              </div>
-            </div>
-          ) : null
-        }
       />
     </div>
   );

@@ -28,6 +28,7 @@ export function useCompetitions() {
 
   const paidMatchId = useRef<string | null>(null);
   const rewardedMatchId = useRef<string | null>(null);
+  const pendingFriendMatchId = useRef<string | null>(null);
 
   const refreshCoins = useCallback(() => {
     setCoins(blApi.rewards.getCoins(storage));
@@ -105,16 +106,16 @@ export function useCompetitions() {
   }, [match?.started_at, match?.updated_at]);
 
   const begin = useCallback(
-    async (kind: "random" | "create" | "join", room?: string) => {
+    async (kind: "random" | "create" | "join", room?: string, keepFriendOpen = false) => {
       const fee = blApi.constants.entryFee;
       const spent = blApi.rewards.spendCoins(fee, storage);
       refreshCoins();
       if (!spent) {
         toast.error(t("raceNeedCoins"));
-        return;
+        return null;
       }
       setUnavailable(false);
-      setFriendOpen(false);
+      if (!keepFriendOpen) setFriendOpen(false);
       const result = await action(kind, room ? { code: room } : undefined);
       if (!result?.match || (kind === "join" && result?.error === "unavailable")) {
         blApi.rewards.addCoins(fee, storage);
@@ -123,6 +124,7 @@ export function useCompetitions() {
       } else {
         paidMatchId.current = result.match.id;
       }
+      return result;
     },
     [action, t, storage, refreshCoins],
   );
@@ -139,23 +141,54 @@ export function useCompetitions() {
     refreshCoins();
   }, [action, match?.id, match?.status, storage, refreshCoins]);
 
+  const closeFriend = useCallback(() => {
+    setFriendOpen(false);
+    setRecipientCode("");
+    const pendingId = pendingFriendMatchId.current;
+    pendingFriendMatchId.current = null;
+    if (!pendingId) return;
+    if (paidMatchId.current === pendingId) {
+      blApi.rewards.addCoins(blApi.constants.entryFee, storage);
+      paidMatchId.current = null;
+      refreshCoins();
+    }
+    void action("cancel").then(() => action("leave"));
+  }, [action, storage, refreshCoins]);
+
   const sendInvite = async () => {
+    const username = recipientCode.trim();
+    if (!username || sendingInvite) return;
     setSendingInvite(true);
-    const result = await send(recipientCode);
-    setSendingInvite(false);
-    if (result.sent) {
-      toast.success(t("raceInviteSent"));
-      setRecipientCode("");
-    } else
-      toast.error(
-        t(
-          result.error === "not_found"
-            ? "raceInviteNotFound"
-            : result.error === "ambiguous"
-              ? "raceInviteAmbiguous"
-              : "raceInviteUnavailable",
-        ),
-      );
+    try {
+      if (!pendingFriendMatchId.current) {
+        if (match?.status === "waiting" && match.private) {
+          pendingFriendMatchId.current = match.id;
+        } else {
+          const created = await begin("create", undefined, true);
+          if (!created?.match) return;
+          pendingFriendMatchId.current = created.match.id;
+        }
+      }
+      const result = await send(username);
+      if (result.sent) {
+        pendingFriendMatchId.current = null;
+        toast.success(t("raceInviteSent"));
+        setRecipientCode("");
+        setFriendOpen(false);
+      } else {
+        toast.error(
+          t(
+            result.error === "not_found"
+              ? "raceInviteNotFound"
+              : result.error === "ambiguous"
+                ? "raceInviteAmbiguous"
+                : "raceInviteUnavailable",
+          ),
+        );
+      }
+    } finally {
+      setSendingInvite(false);
+    }
   };
 
   return {
@@ -171,6 +204,7 @@ export function useCompetitions() {
     setJoinOpen,
     friendOpen,
     setFriendOpen,
+    closeFriend,
     unavailable,
     recipientCode,
     setRecipientCode,

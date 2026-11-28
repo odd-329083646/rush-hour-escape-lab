@@ -1,3 +1,9 @@
+# Targeted victory, tutorial and friend-invite fixes
+- [x] Guarantee 1–3 stars for every standard-level victory, including wins beyond the move limit.
+- [x] Keep Tutorial Lesson 4 interactive without rendering its game board.
+- [x] Open friend invitations directly at player-name entry; show waiting only after a successful send.
+- [x] Run focused regression checks and save the verified version. Star/friend tests and preview checks pass; the pre-existing tutorial-reward assertion remains unrelated and failing.
+
 # Difficulty restoration and mobile board layout
 - [x] Restore simple difficulty buttons and tuck navigation against the top outer edges.
 - [x] Center and maximize mobile boards; show frameless Start/Hint actions with panels hidden and preserve framed panels when enabled.

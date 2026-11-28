@@ -73,6 +73,7 @@ function Competitions() {
     dismiss,
     friendOpen,
     setFriendOpen,
+    closeFriend,
     unavailable,
     recipientCode,
     setRecipientCode,
@@ -323,7 +324,7 @@ function Competitions() {
       <Dialog
         open={
           unavailable ||
-          match?.status === "waiting" ||
+          (!friendOpen && match?.status === "waiting") ||
           (match?.status === "finished" && !winner) ||
           match?.status === "cancelled"
         }
@@ -362,28 +363,6 @@ function Competitions() {
                     <Copy className="h-4 w-4" />
                   </Button>
                 </div>
-              )}
-              {match.private && (
-                <form
-                  className="flex flex-col gap-2"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void sendInvite();
-                  }}
-                >
-                  <label className="text-sm" htmlFor="recipient-code">
-                    {t("raceRecipientCode")}
-                  </label>
-                  <input
-                    id="recipient-code"
-                    value={recipientCode}
-                    onChange={(event) => setRecipientCode(event.target.value)}
-                    className="min-w-0 rounded-md border border-input bg-background p-3 text-sm"
-                  />
-                  <Button type="submit" disabled={sendingInvite || !recipientCode.trim()}>
-                    {t("raceSendInvite")}
-                  </Button>
-                </form>
               )}
               <Button
                 variant="outline"
@@ -441,21 +420,46 @@ function Competitions() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={friendOpen} onOpenChange={setFriendOpen}>
+      <Dialog
+        open={friendOpen}
+        onOpenChange={(open) => {
+          if (open) setFriendOpen(true);
+          else closeFriend();
+        }}
+      >
         <DialogContent className="text-center">
           <DialogTitle>{t("raceFriend")}</DialogTitle>
           <DialogDescription>{t("raceEntry")}</DialogDescription>
-          <Button
-            variant="outline"
-            className="h-auto whitespace-normal py-4"
-            disabled={busy}
-            onClick={() => {
-              void begin("create");
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void sendInvite();
             }}
           >
-            <Users className="h-5 w-5" />
-            {t("raceInviteFriend")}
-          </Button>
+            <label className="text-sm" htmlFor="recipient-code">
+              {t("raceRecipientCode")}
+            </label>
+            <input
+              id="recipient-code"
+              autoFocus
+              autoComplete="off"
+              value={recipientCode}
+              onChange={(event) => setRecipientCode(event.target.value)}
+              className="min-w-0 rounded-md border border-input bg-background p-3 text-sm"
+            />
+            <Button
+              className="execute"
+              type="submit"
+              disabled={busy || sendingInvite || !recipientCode.trim()}
+            >
+              {sendingInvite && <LoaderCircle className="h-4 w-4 animate-spin" />}
+              {t("raceSendInvite")}
+            </Button>
+            <Button variant="outline" type="button" onClick={closeFriend}>
+              {t("close")}
+            </Button>
+          </form>
         </DialogContent>
       </Dialog>
 

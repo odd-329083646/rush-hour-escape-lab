@@ -306,7 +306,7 @@ export interface LevelStats {
 }
 
 export function calculateStars(moves: number, par: number, bumps: number = 0): number {
-  if (moves > par + 6) return 0; // קודם כל בודקים אם חרג ממכסת המהלכים
+  if (moves > par + 6) return 1; // A solved level always earns at least one star.
 
   if (bumps > 0) {
     if (bumps >= 2) return 1;

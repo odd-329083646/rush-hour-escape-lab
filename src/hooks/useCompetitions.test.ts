@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ action: vi.fn() }));
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+const mocks = vi.hoisted(() => ({ action: vi.fn(), send: vi.fn() }));
 vi.mock("@/hooks/use-tournament", () => ({
   useTournament: () => ({
     snapshot: null,
@@ -17,16 +17,26 @@ vi.mock("@/hooks/useProfile", () => ({
 vi.mock("@/hooks/useDuelInvitations", () => ({
   useDuelInvitations: () => ({
     inbox: { playerCode: "", invitations: [] },
-    send: vi.fn(),
+    send: mocks.send,
     accept: vi.fn(),
     dismiss: vi.fn(),
   }),
 }));
-vi.mock("@/engine/rewards", () => ({ getCoins: () => 100 }));
 import { useCompetitions } from "./useCompetitions";
+import { storageService } from "@/services/storageService";
+
+beforeEach(() => {
+  storageService.resetCache();
+  localStorage.clear();
+  localStorage.setItem("rush_hour_coins", "100");
+});
+
 afterEach(() => {
   cleanup();
   mocks.action.mockReset();
+  mocks.send.mockReset();
+  storageService.resetCache();
+  localStorage.clear();
 });
 it("shows unavailable-room state only for a failed join, never a cancelled search", async () => {
   mocks.action.mockResolvedValue({ error: "unavailable" });
@@ -43,4 +53,43 @@ it("shows unavailable-room state only for a failed join, never a cancelled searc
     await result.current.action("cancel");
   });
   expect(result.current.unavailable).toBe(false);
+});
+
+it("opens friend name entry without matchmaking and waits for a successful send", async () => {
+  localStorage.setItem("rush_hour_coins", "100");
+  let resolveSend!: (value: { sent: boolean }) => void;
+  mocks.action.mockResolvedValue({ match: { id: "private-room" } });
+  mocks.send.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        resolveSend = resolve;
+      }),
+  );
+  const { result } = renderHook(() => useCompetitions());
+
+  act(() => {
+    result.current.setFriendOpen(true);
+    result.current.setRecipientCode("Friend");
+  });
+  expect(mocks.action).not.toHaveBeenCalled();
+  expect(mocks.send).not.toHaveBeenCalled();
+  expect(result.current.friendOpen).toBe(true);
+
+  let sending!: Promise<void>;
+  act(() => {
+    sending = result.current.sendInvite();
+  });
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(mocks.action).toHaveBeenCalledWith("create", undefined);
+  expect(mocks.send).toHaveBeenCalledWith("Friend");
+  expect(result.current.friendOpen).toBe(true);
+
+  resolveSend({ sent: true });
+  await act(async () => {
+    await sending;
+  });
+  expect(result.current.friendOpen).toBe(false);
 });

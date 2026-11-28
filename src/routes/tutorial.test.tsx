@@ -99,14 +99,16 @@ it("preserves hidden obstacles and queues plans without moving until submission,
   move("A", "Down", 2);
   move("X", "Right", 4);
   fireEvent.click(screen.getByRole("button", { name: "I Understand" }));
+  expect(document.querySelector(".board")).toBeNull();
+  expect(document.querySelector(".planned-moves-panel")).toBeInTheDocument();
   move("O", "Down", 3);
   move("X", "Right", 4);
-  const redCar = document.querySelector<HTMLButtonElement>(".board .car");
-  expect(redCar?.style.gridColumn).toBe("1 / span 2");
+  expect(document.querySelector(".board")).toBeNull();
+  expect(document.querySelectorAll(".lesson-plan li")).toHaveLength(2);
   fireEvent.click(screen.getByRole("button", { name: "Execute" }));
   expect(document.querySelector(".board")).toBeNull();
   expect(screen.getByRole("dialog")).toBeInTheDocument();
-  expect(getCoins()).toBe(50);
+  expect(getCoins(storageService)).toBe(50);
   cleanup();
   render(<Tutorial />);
   fireEvent.click(screen.getByRole("button", { name: "I Understand" }));
@@ -122,5 +124,5 @@ it("preserves hidden obstacles and queues plans without moving until submission,
   move("O", "Down", 3);
   move("X", "Right", 4);
   fireEvent.click(screen.getByRole("button", { name: "Execute" }));
-  expect(getCoins()).toBe(50);
+  expect(getCoins(storageService)).toBe(50);
 });
