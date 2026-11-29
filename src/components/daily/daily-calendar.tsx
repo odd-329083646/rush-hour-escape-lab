@@ -29,7 +29,7 @@ export function DailyCalendar({
       onClick={onClose}
     >
       <div
-        className="daily-calendar panel w-full max-w-md"
+        className="panel w-full max-w-md"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-label={t("calendar")}
@@ -78,26 +78,23 @@ export function DailyCalendar({
           ))}
           {entries.map(({ d, k, locked, time: entryTime }) => {
             return (
-              <Button
-                variant="outline"
+              <button
                 key={k}
                 disabled={locked}
                 onClick={() => select(k)}
                 data-active={k === current}
-                data-today={k === today}
-                data-completed={entryTime != null}
-                className="calendar-day aspect-square flex-col rounded-lg text-sm"
+                className="flex aspect-square flex-col items-center justify-center rounded-lg border border-border text-sm transition-colors hover:bg-accent disabled:opacity-35 disabled:hover:bg-transparent data-[active=true]:border-primary"
               >
                 <span className="font-display">{d}</span>
                 {locked ? (
                   <Lock className="h-3 w-3" />
                 ) : entryTime != null ? (
-                  <span className="flex items-center text-[10px] text-foreground">
+                  <span className="flex items-center text-[10px] text-primary">
                     <Check className="h-3 w-3" />
                     {blApi.dailyScores.fmtTime(entryTime)}
                   </span>
                 ) : null}
-              </Button>
+              </button>
             );
           })}
         </div>
