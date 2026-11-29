@@ -1,3 +1,8 @@
+# Bright cream, green and orange UI
+- [ ] Replace dark UI surfaces and buttons across screens and modals through the shared theme; preserve the logo, city illustration and gameplay.
+- [ ] Apply cream secondary Home entries, green positive actions, orange rewards/selections, and white calendar/profile tiles.
+- [ ] Verify desktop/mobile screens and save the updated version.
+
 # Targeted victory, tutorial and friend-invite fixes
 - [x] Guarantee 1–3 stars for every standard-level victory, including wins beyond the move limit.
 - [x] Keep Tutorial Lesson 4 interactive without rendering its game board.
