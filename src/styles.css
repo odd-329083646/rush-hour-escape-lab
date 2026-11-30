@@ -813,6 +813,7 @@ main > header:not(.home-title) h1, .mode-screen .home-title h1 { width: fit-cont
     overflow-y: auto;
   }
   .game-grid[data-planned-layout="true"] {
+    container-type: normal;
     flex: 0 0 auto;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto;
