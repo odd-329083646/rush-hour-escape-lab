@@ -156,12 +156,17 @@ function Game() {
 
   useEffect(() => {
     if (murderer && plan.length > 0) {
+      if (window.matchMedia("(max-width: 768px)").matches) return;
       planEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }
   }, [plan, murderer]);
 
   return (
-    <main className="lot-bg flex h-dvh flex-col gap-2 overflow-hidden px-2 py-2 sm:px-4">
+    <main
+      className={`lot-bg flex h-dvh flex-col gap-2 overflow-hidden px-2 py-2 sm:px-4 ${
+        murderer && started && !showBoard ? "planned-game-screen" : ""
+      }`}
+    >
       {IS_OFFLINE_MODE && (
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/15 px-3 py-1.5 text-xs text-amber-600 dark:text-amber-400 sm:text-sm">
           <div className="flex items-center gap-2">
