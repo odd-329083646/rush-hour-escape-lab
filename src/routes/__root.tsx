@@ -16,6 +16,7 @@ import { blApi } from "@/engine/blApi";
 import { applyDocumentLang, useI18n } from "../lib/i18n";
 import { Toaster } from "@/components/ui/sonner";
 import { useProfileSync } from "@/hooks/useProfile";
+import { useAudioSync } from "@/hooks/useAudio";
 import portraitCity from "@/assets/toy-city-portrait.jpg.asset.json";
 import landscapeCity from "@/assets/toy-city-landscape.jpg.asset.json";
 import { DuelInvitationsProvider } from "@/hooks/useDuelInvitations";
@@ -126,6 +127,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   useProfileSync();
+  useAudioSync();
   const { queryClient } = Route.useRouteContext();
 
   useI18n();

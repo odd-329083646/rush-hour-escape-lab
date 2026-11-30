@@ -8,7 +8,9 @@ const AUDIO_ASSETS = {
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
-  private muted = false;
+  // Two independent channels: effects and background music never gate each other.
+  private sfxEnabled = true;
+  private musicEnabled = true;
   private musicActive = false;
   private musicAudio: HTMLAudioElement | null = null;
   private musicTimer: number | null = null;
@@ -36,15 +38,15 @@ class SoundEngine {
     return this.ctx;
   }
 
-  public setMuted(muted: boolean): void {
-    this.muted = muted;
-    if (muted) {
-      this.stopMusic();
-    }
+  /** Sound-effects channel: gates clicks, moves, collisions and win sounds only. */
+  public setSfxEnabled(enabled: boolean): void {
+    this.sfxEnabled = enabled;
   }
 
-  public isMuted(): boolean {
-    return this.muted;
+  /** Music channel: turning it off stops the track at once; effects keep playing. */
+  public setMusicEnabled(enabled: boolean): void {
+    this.musicEnabled = enabled;
+    if (!enabled) this.stopMusic();
   }
 
   private createSoftNoise(ctx: AudioContext, durationSec: number): AudioBufferSourceNode {
@@ -69,7 +71,7 @@ class SoundEngine {
 
   /** צליל מנוע/גלישה עדין בזמן תנועה או גרירה */
   public playEngineMove(intensity = 1): void {
-    if (this.muted) return;
+    if (!this.sfxEnabled) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -118,7 +120,7 @@ class SoundEngine {
 
   /** צליל התנגשות עמום (מתאים גם למכוניות בלתי נראות / חסימה) */
   public playCollision(): void {
-    if (this.muted) return;
+    if (!this.sfxEnabled) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -162,7 +164,7 @@ class SoundEngine {
 
   /** צליל נעים לשחרור מכונית */
   public playCarReleased(): void {
-    if (this.muted) return;
+    if (!this.sfxEnabled) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -197,7 +199,7 @@ class SoundEngine {
 
   /** מנגינת סיום שלב רכה */
   public playWin(): void {
-    if (this.muted) return;
+    if (!this.sfxEnabled) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -231,7 +233,7 @@ class SoundEngine {
 
   /** מוזיקת רקע רגועה ונעימה (אקורדים רכים ומסוננים) */
   public startMusic(): void {
-    if (this.muted || this.musicActive || typeof window === "undefined") return;
+    if (!this.musicEnabled || this.musicActive || typeof window === "undefined") return;
     this.musicActive = true;
 
     if (typeof Audio !== "undefined") {
@@ -244,7 +246,18 @@ class SoundEngine {
 
         const playback = audio.play();
         if (playback && typeof playback.catch === "function") {
-          void playback.catch(() => this.startFallbackMusic(audio));
+          void playback.catch((error: unknown) => {
+            if (error instanceof DOMException && error.name === "NotAllowedError") {
+              // Autoplay blocked: release the channel so the next user gesture retries.
+              if (this.musicAudio === audio) {
+                audio.onerror = null;
+                this.musicAudio = null;
+                this.musicActive = false;
+              }
+              return;
+            }
+            this.startFallbackMusic(audio);
+          });
         }
         return;
       } catch {
@@ -257,7 +270,7 @@ class SoundEngine {
   }
 
   private startFallbackMusic(failedAudio?: HTMLAudioElement): void {
-    if (!this.musicActive || this.muted) return;
+    if (!this.musicActive || !this.musicEnabled) return;
     if (failedAudio && this.musicAudio !== failedAudio) return;
 
     if (this.musicAudio) {
@@ -277,7 +290,7 @@ class SoundEngine {
     ];
 
     const playChord = () => {
-      if (this.muted || !this.ctx) return;
+      if (!this.musicEnabled || !this.ctx) return;
       if (this.ctx.state === "suspended") {
         void this.ctx.resume().catch(() => undefined);
       }

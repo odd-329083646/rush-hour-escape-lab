@@ -95,7 +95,7 @@ export function initializeStorage() {
   });
 }
 
-export type ControlSetting = "dragEnabled" | "keyboardEnabled";
+export type ControlSetting = "dragEnabled" | "keyboardEnabled" | "musicEnabled" | "sfxEnabled";
 
 export function getControlSetting(key: ControlSetting): boolean {
   return storageService.getItem(key) !== "false";

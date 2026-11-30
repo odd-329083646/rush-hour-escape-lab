@@ -194,6 +194,8 @@
   background: var(--card); border: 1px solid var(--border); font-size: .875rem;
   &:hover { border-color: var(--primary); }
 }
+.sound-toggle { position: relative; }
+.sound-toggle[data-channel="music"][aria-pressed="false"]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 1.35rem; height: 2px; border-radius: 1px; background: currentColor; transform: translate(-50%, -50%) rotate(-45deg); }
 .sound-toggle[aria-pressed="true"] { color: var(--primary); border-color: color-mix(in oklab, var(--primary) 65%, var(--border)); }
 .sound-toggle[aria-pressed="false"] { color: var(--destructive); border-color: color-mix(in oklab, var(--destructive) 70%, var(--border)); }
 @utility panel { background: var(--card); border: 1px solid var(--border); border-radius: 1.25rem; padding: 1.25rem; }
