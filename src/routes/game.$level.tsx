@@ -378,7 +378,7 @@ function Game() {
         }
         boardFooter={
           <div
-            className="game-stats flex w-full shrink-0 items-center justify-between gap-3 text-sm text-muted-foreground"
+            className="game-stats planning-status flex w-full shrink-0 items-center justify-between gap-3 text-sm text-muted-foreground"
             style={{ width: "var(--board)" }}
           >
             <span>
