@@ -156,7 +156,11 @@ function Game() {
 
   useEffect(() => {
     if (murderer && plan.length > 0) {
-      if (window.matchMedia("(max-width: 768px)").matches) return;
+      if (window.matchMedia("(max-width: 768px)").matches) {
+        const list = planEndRef.current?.parentElement;
+        if (list) list.scrollTop = list.scrollHeight;
+        return;
+      }
       planEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }
   }, [plan, murderer]);
@@ -311,6 +315,7 @@ function Game() {
         customCenter={
           !showBoard ? (
             <div
+              data-has-moves={plan.length > 0 ? "true" : "false"}
               className="planned-moves-panel panel relative flex min-h-0 w-full flex-1 flex-col gap-2 self-start max-h-[var(--board)]"
             >
               <BoardWarning warn={warn} />

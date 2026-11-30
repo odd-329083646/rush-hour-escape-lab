@@ -811,47 +811,54 @@ main > header:not(.home-title) h1, .mode-screen .home-title h1 { width: fit-cont
     min-height: 100dvh;
     overflow-x: hidden;
     overflow-y: auto;
+    gap: clamp(.2rem, .7dvh, .4rem);
+    padding-block: clamp(.35rem, .8dvh, .5rem);
   }
   .game-grid[data-planned-layout="true"] {
     container-type: normal;
     flex: 0 0 auto;
+    --planning-gap: clamp(.2rem, .65dvh, .4rem);
+    --planning-panel-padding: clamp(.35rem, .8dvh, .5rem);
+    --planning-tile-height: clamp(2.4rem, 5dvh, 2.7rem);
+    --planning-control-height: clamp(2.5rem, 5.7dvh, 2.75rem);
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto;
     grid-template-areas: "cars" "ctrl" "board";
     align-content: start;
-    gap: .45rem;
+    gap: var(--planning-gap);
   }
   .game-grid[data-planned-layout="true"] > aside.panel {
     max-height: none;
     overflow: visible;
+    gap: var(--planning-gap);
+    padding: var(--planning-panel-padding);
   }
   .game-grid[data-planned-layout="true"] .vehicle-palette {
     display: grid;
-    gap: .3rem;
-    padding: .45rem;
+    gap: var(--planning-gap);
   }
   .game-grid[data-planned-layout="true"] .vehicle-palette .panel-title {
-    margin-bottom: .2rem;
+    margin-bottom: clamp(.05rem, .35dvh, .15rem);
   }
   .game-grid[data-planned-layout="true"] .vehicle-palette .panel-title.mt-1 {
-    margin-top: .2rem;
+    margin-top: clamp(.05rem, .35dvh, .15rem);
   }
   .game-grid[data-planned-layout="true"] .vehicle-palette > div > .grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: .25rem;
+    gap: clamp(.15rem, .45dvh, .25rem);
   }
   .game-grid[data-planned-layout="true"] .vehicle-palette .palette-cell {
     min-width: 0;
-    min-height: 3rem;
-    gap: .1rem;
-    padding: .2rem .1rem;
+    min-height: var(--planning-tile-height);
+    gap: .05rem;
+    padding: .1rem;
   }
   .game-grid[data-planned-layout="true"] .vehicle-palette .vehicle-preview {
-    width: 2.5rem;
-    height: 1rem;
+    width: 2.3rem;
+    height: clamp(.75rem, 1.7dvh, .9rem);
   }
   .game-grid[data-planned-layout="true"] .vehicle-palette .vehicle-preview[data-length="3"] {
-    width: 3.25rem;
+    width: 3rem;
   }
   .game-grid[data-planned-layout="true"] .vehicle-palette .vehicle-preview[data-orientation="v"] {
     width: .65rem;
@@ -864,20 +871,33 @@ main > header:not(.home-title) h1, .mode-screen .home-title h1 { width: fit-cont
     line-height: .75rem;
     white-space: nowrap;
   }
+  .game-grid[data-planned-layout="true"] .solving-controls {
+    gap: var(--planning-gap);
+  }
+  .game-grid[data-planned-layout="true"] .solving-controls .panel-title {
+    margin-bottom: clamp(.05rem, .35dvh, .15rem);
+  }
   .game-grid[data-planned-layout="true"] .solving-controls > div:first-child > .grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     grid-template-rows: auto;
-    gap: .25rem;
+    gap: clamp(.15rem, .45dvh, .25rem);
   }
   .game-grid[data-planned-layout="true"] .solving-controls > div:first-child > .grid > .ctrl {
     grid-column: auto !important;
     grid-row: auto !important;
-    min-height: 2.75rem;
+    min-height: var(--planning-control-height);
+  }
+  .game-grid[data-planned-layout="true"] .solving-controls > div:nth-child(2) > .grid {
+    gap: clamp(.15rem, .45dvh, .25rem);
+  }
+  .game-grid[data-planned-layout="true"] .solving-controls > div:nth-child(2) > .grid > .ctrl {
+    min-height: var(--planning-control-height);
   }
   .game-grid[data-planned-layout="true"] .solving-controls > .execute {
     width: 100%;
-    min-height: 3rem;
+    min-height: clamp(2.6rem, 6dvh, 2.85rem);
     margin-top: 0;
+    padding-block: clamp(.25rem, .7dvh, .4rem);
   }
   .game-grid[data-planned-layout="true"] .game-center {
     min-height: auto;
@@ -888,15 +908,29 @@ main > header:not(.home-title) h1, .mode-screen .home-title h1 { width: fit-cont
     min-height: 0;
     max-height: none;
     overflow: visible;
+    gap: var(--planning-gap);
+    padding: var(--planning-panel-padding);
+  }
+  .game-grid[data-planned-layout="true"] .planned-moves-panel[data-has-moves="true"] {
+    height: clamp(9rem, 36dvh, 22rem);
+    max-height: calc(100dvh - 1rem);
+    overflow: hidden;
+  }
+  .game-grid[data-planned-layout="true"] .planned-moves-panel[data-has-moves="true"] > h2,
+  .game-grid[data-planned-layout="true"] .planned-moves-panel[data-has-moves="true"] > div:last-child {
+    flex: 0 0 auto;
   }
   .game-grid[data-planned-layout="true"] .planned-moves-panel > p {
-    padding-block: .5rem;
+    margin: 0;
+    padding-block: clamp(.25rem, .7dvh, .4rem);
   }
   .game-grid[data-planned-layout="true"] .planned-moves-list {
-    flex: 0 0 auto;
+    flex: 1 1 0;
     min-height: 0;
     max-height: none;
-    overflow: visible;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .game-grid[data-planned-layout="true"] .game-stats {
     display: grid;
