@@ -251,9 +251,9 @@ function Game() {
       <GameArena
         t={t}
         plannedMovesLayout={murderer && started && !showBoard}
-        showQuickActions={started && !simulating}
-        showControlsPanel={!simulating && (!started || panelsVisible || (murderer && started))}
-        showCarsPanel={!simulating && (panelsVisible || (murderer && started))}
+        showQuickActions={!won && started && !simulating}
+        showControlsPanel={!won && !simulating && (!started || panelsVisible || (murderer && started))}
+        showCarsPanel={!won && !simulating && (panelsVisible || (murderer && started))}
         controls={{
           started,
           onStart: start,
@@ -262,7 +262,7 @@ function Game() {
           steps,
           onStepsChange: setSteps,
           controlsDisabled: simulating,
-          showHint: started && !simulating,
+          showHint: !won && started && !simulating,
           hintDisabled: simulating || won || failed || hints.peek,
           onHintClick: openHints,
           executeLabel: murderer ? t("addMove") : t("execute"),
