@@ -1028,6 +1028,52 @@ main > header:not(.home-title) h1, .mode-screen .home-title h1 { width: fit-cont
     grid-template-areas: "cars" "ctrl" "board";
   }
 }
+@media (max-width: 768px) and (min-height: 761px) {
+  .game-grid[data-planned-layout="true"] .solving-controls {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(5, auto);
+    column-gap: clamp(.15rem, .45dvh, .3rem);
+  }
+  .game-grid[data-planned-layout="true"] .solving-controls > div:first-child > h2 {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .game-grid[data-planned-layout="true"] .solving-controls > div:nth-child(2) > h2 {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .game-grid[data-planned-layout="true"] .solving-controls > div:first-child > .grid > .ctrl:nth-child(-n + 4),
+  .game-grid[data-planned-layout="true"] .solving-controls > div:nth-child(2) > .grid > .ctrl:nth-child(-n + 4),
+  .game-grid[data-planned-layout="true"] .solving-controls > div:first-child > .grid > .ctrl:last-child {
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+  .game-grid[data-planned-layout="true"] .solving-controls > div:first-child > .grid > .ctrl:not(:last-child) {
+    grid-row: 2 !important;
+  }
+  .game-grid[data-planned-layout="true"] .solving-controls > div:nth-child(2) > .grid > .ctrl {
+    grid-row: 4 !important;
+  }
+  .game-grid[data-planned-layout="true"] .solving-controls > div:first-child > .grid > .ctrl:nth-child(1) { grid-column: 1 !important; }
+  .game-grid[data-planned-layout="true"] .solving-controls > div:first-child > .grid > .ctrl:nth-child(2) { grid-column: 2 !important; }
+  .game-grid[data-planned-layout="true"] .solving-controls > div:first-child > .grid > .ctrl:nth-child(3) { grid-column: 3 !important; }
+  .game-grid[data-planned-layout="true"] .solving-controls > div:first-child > .grid > .ctrl:nth-child(4) { grid-column: 4 !important; }
+  .game-grid[data-planned-layout="true"] .solving-controls > div:nth-child(2) > .grid > .ctrl:nth-child(1) { grid-column: 1 !important; }
+  .game-grid[data-planned-layout="true"] .solving-controls > div:nth-child(2) > .grid > .ctrl:nth-child(2) { grid-column: 2 !important; }
+  .game-grid[data-planned-layout="true"] .solving-controls > div:nth-child(2) > .grid > .ctrl:nth-child(3) { grid-column: 3 !important; }
+  .game-grid[data-planned-layout="true"] .solving-controls > div:nth-child(2) > .grid > .ctrl:nth-child(4) { grid-column: 4 !important; }
+  .game-grid[data-planned-layout="true"] .solving-controls > div:first-child > .grid > .ctrl:last-child {
+    grid-column: 4 !important;
+    grid-row: 5 !important;
+  }
+  .game-grid[data-planned-layout="true"] .solving-controls > .execute {
+    grid-column: 1 / span 3;
+    grid-row: 5;
+  }
+  .game-grid[data-planned-layout="true"] .planned-moves-panel {
+    max-height: min(60dvh, 36rem);
+  }
+}
 
 /* 1 Life recovery offer */
 .life-option { display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: .9rem .75rem; text-align: center; border-radius: var(--radius); border: 2px solid var(--border); background: color-mix(in oklab, var(--card) 85%, transparent); transition: border-color .15s, box-shadow .15s, transform .1s; }
