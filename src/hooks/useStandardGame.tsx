@@ -77,6 +77,9 @@ export function useStandardGame(level: Level) {
   useEffect(() => {
     if (!started) setMsg(t("msgStudy"));
   }, [lang]);
+  useEffect(() => {
+    if (won && simulating) setSimulating(false);
+  }, [won, simulating]);
   const elapsed = startedAt ? Math.floor(((wonAt ?? now) - startedAt) / 1000) : 0;
   const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
 
@@ -146,13 +149,13 @@ export function useStandardGame(level: Level) {
   }, [level]);
 
   const markWon = (finalMoves = moves) => {
-    if (won) return;
+    if (won) return false;
     if (
       bumpRecoveryUsed &&
       (invisibleBumps >= 3 || finalMoves > puzzle.par + 6)
     ) {
       setFailReason(invisibleBumps >= 3 ? "bumps" : "moves");
-      return;
+      return false;
     }
     setWonAt(Date.now());
     setSel(null);
@@ -183,6 +186,7 @@ export function useStandardGame(level: Level) {
       setMaxSolved(idx);
       storage.setItem(maxKey, String(idx));
     }
+    return true;
   };
 
   const evaluateBoardAfterMove = (updatedCars: Car[], nextMoves: number) => {
@@ -371,7 +375,7 @@ export function useStandardGame(level: Level) {
     }
 
     if (blApi.game.isSolved(currentStepCars)) {
-      markWon(plan.length);
+      if (markWon(plan.length)) return;
     } else {
       await new Promise((res) => setTimeout(res, 400));
       setFailReason("plan");
