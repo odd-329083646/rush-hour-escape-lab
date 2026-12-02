@@ -62,7 +62,14 @@ const INITIAL_FALLBACK = [
   },
 ];
 
-export let DEFAULT_PUZZLES: { par: number; cars: Car[] }[] = INITIAL_FALLBACK;
+export type PuzzleCatalogueItem = {
+  par: number;
+  cars: Car[];
+  sourceIndex?: number;
+  globalLevelNumber?: number;
+};
+
+export let DEFAULT_PUZZLES: PuzzleCatalogueItem[] = INITIAL_FALLBACK;
 
 export interface PuzzleRaw {
   par: number;
@@ -443,26 +450,35 @@ export const TIERS: TierConfig[] = [
 
 export function getPuzzlesForTier(
   tier: TierConfig,
-  allPuzzles: { par: number; cars: Car[] }[],
-): { puzzle: { par: number; cars: Car[] }; originalIdx: number; tierLevelNum: number }[] {
-  return allPuzzles
-    .map((p, originalIdx) => ({ puzzle: p, originalIdx }))
-    .filter(({ puzzle }) => puzzle.par >= tier.minPar && puzzle.par <= tier.maxPar)
-    .map((item) => ({
-      ...item,
-      tierLevelNum: item.originalIdx + 1,
+  allPuzzles: readonly PuzzleCatalogueItem[],
+): {
+  puzzle: PuzzleCatalogueItem;
+  globalIdx: number;
+  progressIdx: number;
+  tierLevelNum: number;
+}[] {
+  return sortPuzzleCatalogue(allPuzzles)
+    .map((puzzle, globalIdx) => ({ puzzle, globalIdx }))
+    .filter(
+      ({ puzzle }) => puzzle.par >= tier.minPar && puzzle.par <= tier.maxPar,
+    )
+    .map(({ puzzle, globalIdx }) => ({
+      puzzle,
+      globalIdx,
+      progressIdx: puzzle.sourceIndex ?? globalIdx,
+      tierLevelNum: puzzle.globalLevelNumber ?? globalIdx + 1,
     }));
 }
 
 export function getSolvesCountInTier(
   tier: TierConfig,
-  puzzles: { par: number; cars: Car[] }[],
+  puzzles: readonly PuzzleCatalogueItem[],
   progress: Record<number, LevelStats>,
 ): number {
   const tierItems = getPuzzlesForTier(tier, puzzles);
   let count = 0;
-  tierItems.forEach(({ originalIdx }) => {
-    if (progress[originalIdx] && progress[originalIdx].stars > 0) {
+  tierItems.forEach(({ progressIdx }) => {
+    if (progress[progressIdx] && progress[progressIdx].stars > 0) {
       count++;
     }
   });
@@ -471,7 +487,7 @@ export function getSolvesCountInTier(
 
 export function isTierUnlocked(
   tierIdx: number,
-  puzzles: { par: number; cars: Car[] }[],
+  puzzles: readonly PuzzleCatalogueItem[],
   progress: Record<number, LevelStats>,
 ): boolean {
   if (tierIdx === 0) return true;
@@ -482,23 +498,54 @@ export function isTierUnlocked(
   return solvedInPrev >= prevTier.requiredSolvesToNext;
 }
 
-export function setPuzzleCatalogue(puzzles: { par: number; cars: Car[] }[], offline: boolean) {
-  DEFAULT_PUZZLES = puzzles;
+function boardSignature(puzzle: PuzzleCatalogueItem): string {
+  return JSON.stringify(
+    [...puzzle.cars]
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .map(({ id, row, col, dir }) => [id, row, col, dir]),
+  );
+}
+
+/** Sort globally while retaining each puzzle's source identity for saved progress. */
+export function sortPuzzleCatalogue(
+  puzzles: readonly PuzzleCatalogueItem[],
+): PuzzleCatalogueItem[] {
+  return puzzles
+    .map((puzzle, originalIndex) => ({
+      puzzle,
+      sourceIndex: puzzle.sourceIndex ?? originalIndex,
+      signature: boardSignature(puzzle),
+    }))
+    .sort((a, b) => {
+      if (a.puzzle.par !== b.puzzle.par) return a.puzzle.par - b.puzzle.par;
+      if (a.signature !== b.signature) return a.signature < b.signature ? -1 : 1;
+      return a.sourceIndex - b.sourceIndex;
+    })
+    .map(({ puzzle, sourceIndex }, index) => ({
+      ...puzzle,
+      sourceIndex,
+      globalLevelNumber: index + 1,
+    }));
+}
+
+export function setPuzzleCatalogue(puzzles: readonly PuzzleCatalogueItem[], offline: boolean) {
+  DEFAULT_PUZZLES = sortPuzzleCatalogue(puzzles);
   IS_OFFLINE_MODE = offline;
 }
 
 export async function loadPuzzlesAsync(
   repo: PuzzleRepositoryPort,
-): Promise<{ par: number; cars: Car[] }[]> {
+): Promise<PuzzleCatalogueItem[]> {
   try {
     const raw = await repo.fetchCatalogue();
-    const valid = raw.filter(isValidPuzzle).map((p) => ({
-      par: p.par,
-      cars: inflateCars(p.cars),
-    }));
+    const valid = raw.flatMap((puzzle, sourceIndex) =>
+      isValidPuzzle(puzzle)
+        ? [{ par: puzzle.par, cars: inflateCars(puzzle.cars), sourceIndex }]
+        : [],
+    );
     if (valid.length > 0) {
       setPuzzleCatalogue(valid, false);
-      return valid;
+      return DEFAULT_PUZZLES;
     }
   } catch {
     /* Fallback to offline mode */

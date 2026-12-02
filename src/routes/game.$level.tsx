@@ -205,7 +205,9 @@ function Game() {
 
         <h1 className="min-w-0 truncate font-display text-sm font-bold md:text-xl">
           {t(`level.${level}`)}{" "}
-          <span className="text-muted-foreground">· {t("level", { n: idx + 1 })}</span>
+          <span className="text-muted-foreground">
+            · {t("level", { n: puzzle.globalLevelNumber ?? idx + 1 })}
+          </span>
         </h1>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -497,18 +499,18 @@ function Game() {
 
                     {!isCollapsed && (
                       <div className="mt-3 grid grid-cols-5 gap-2 border-t border-border/50 pt-2">
-                        {tierItems.map(({ originalIdx, tierLevelNum }) => {
-                          const done = (progress[originalIdx]?.stars ?? 0) > 0;
-                          const starCount = progress[originalIdx]?.stars ?? 0;
-                          const bestSecs = progress[originalIdx]?.bestTime;
+                        {tierItems.map(({ globalIdx, progressIdx, tierLevelNum }) => {
+                          const done = (progress[progressIdx]?.stars ?? 0) > 0;
+                          const starCount = progress[progressIdx]?.stars ?? 0;
+                          const bestSecs = progress[progressIdx]?.bestTime;
 
                           return (
                             <Button
                               variant="ghost"
                               key={`${tier.id}_${tierLevelNum}`}
                               disabled={!unlocked}
-                              onClick={() => jumpTo(originalIdx)}
-                              data-active={originalIdx === idx}
+                              onClick={() => jumpTo(globalIdx)}
+                              data-active={globalIdx === idx}
                               className="ctrl level-tile relative flex min-h-[4rem] flex-col items-center justify-center p-2 font-display disabled:opacity-40"
                             >
                               {tierLevelNum}

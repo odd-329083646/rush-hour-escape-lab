@@ -21,7 +21,8 @@ export function useStandardGame(level: Level) {
   const startedRef = useRef(false);
   const murderer = level === "murderer";
   const idxKey = `rush_hour_puzzle_index_${level}`;
-  const maxKey = `rush_hour_max_solved_${level}`;
+  const maxKey = `rush_hour_max_solved_sorted_${level}`;
+  const legacyMaxKey = `rush_hour_max_solved_${level}`;
 
   const [puzzles, setPuzzles] = useState([...blApi.constants.defaultPuzzles]);
   const [idx, setIdx] = useState(0);
@@ -126,22 +127,36 @@ export function useStandardGame(level: Level) {
   useEffect(() => {
     const basePuzzles = [...blApi.constants.defaultPuzzles];
     setPuzzles(basePuzzles);
-    const maxS = Number.isFinite(parseInt(storage.getItem(maxKey) ?? "", 10))
-      ? parseInt(storage.getItem(maxKey) ?? "", 10)
-      : -1;
+    const savedMaxRaw = storage.getItem(maxKey);
+    const legacyMax = Number.parseInt(storage.getItem(legacyMaxKey) ?? "", 10);
+    const savedMax = Number.parseInt(savedMaxRaw ?? "", 10);
+    const resolveMaxSolved = (catalogue: typeof basePuzzles, persistMigration = false) => {
+      if (Number.isFinite(savedMax)) {
+        return Math.max(-1, Math.min(savedMax, catalogue.length - 1));
+      }
+      if (!Number.isFinite(legacyMax)) return -1;
+      const migrated = catalogue.findIndex(
+        (item, index) => (item.sourceIndex ?? index) === legacyMax,
+      );
+      if (persistMigration && migrated >= 0) storage.setItem(maxKey, String(migrated));
+      return migrated;
+    };
 
-    setMaxSolved(maxS);
+    const baseMaxSolved = resolveMaxSolved(basePuzzles);
+    setMaxSolved(baseMaxSolved);
 
     let live = true;
     void blApi.game.loadPuzzles().then((loaded) => {
       if (live && !startedRef.current) {
+        const loadedMaxSolved = resolveMaxSolved(loaded, true);
         setPuzzles(loaded);
-        loadPuzzle(Math.max(0, Math.min(maxS + 1, loaded.length - 1)), loaded);
+        setMaxSolved(loadedMaxSolved);
+        loadPuzzle(Math.max(0, Math.min(loadedMaxSolved + 1, loaded.length - 1)), loaded);
       }
     });
     setCoinsState(blApi.rewards.getCoins(storage));
 
-    const nextLevelIdx = Math.max(0, Math.min(maxS + 1, basePuzzles.length - 1));
+    const nextLevelIdx = Math.max(0, Math.min(baseMaxSolved + 1, basePuzzles.length - 1));
     loadPuzzle(nextLevelIdx, basePuzzles);
     return () => {
       live = false;
@@ -168,7 +183,7 @@ export function useStandardGame(level: Level) {
       isRecord: record,
     } = rewards.saveLevelProgress(
       level,
-      idx,
+      puzzle.sourceIndex ?? idx,
       finalMoves,
       puzzle.par,
       timeInSeconds,

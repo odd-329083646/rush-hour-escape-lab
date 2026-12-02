@@ -21,14 +21,34 @@ const FIXTURE: Car[] = [
   { id: "P", name: "Orange Truck", color: "var(--car-orange)", row: 3, col: 0, len: 3, dir: "h" },
 ];
 
-it("continues global stage numbers across tier boundaries and keeps catalogue indices", () => {
+it("keeps global display numbers and source progress indices across tiers", () => {
   const puzzles = [5, 9, 10, 14, 15].map((par) => ({ par, cars: FIXTURE }));
   const items = TIERS.flatMap((tier) => getPuzzlesForTier(tier, puzzles));
   expect(items.map((item) => item.tierLevelNum)).toEqual([1, 2, 3, 4, 5]);
-  expect(items.map((item) => item.originalIdx)).toEqual([0, 1, 2, 3, 4]);
+  expect(items.map((item) => item.globalIdx)).toEqual([0, 1, 2, 3, 4]);
+  expect(items.map((item) => item.progressIdx)).toEqual([0, 1, 2, 3, 4]);
   const secondTier = TIERS[1];
   if (!secondTier) throw new Error("Missing second tier");
   expect(getPuzzlesForTier(secondTier, puzzles).map((item) => item.tierLevelNum)).toEqual([3, 4]);
+});
+
+it("sorts tier puzzles globally by par and canonical board while preserving source indices", () => {
+  const boardA = FIXTURE.map((car) => car.id === "A" ? { ...car, col: 3 } : car);
+  const boardB = FIXTURE.map((car) => car.id === "A" ? { ...car, col: 4 } : car);
+  const puzzles = [
+    { par: 8, cars: boardB },
+    { par: 5, cars: FIXTURE },
+    { par: 8, cars: boardA },
+  ];
+  const tier = TIERS[0];
+  if (!tier) throw new Error("Missing first tier");
+
+  const items = getPuzzlesForTier(tier, puzzles);
+
+  expect(items.map((item) => item.globalIdx)).toEqual([0, 1, 2]);
+  expect(items.map((item) => item.progressIdx)).toEqual([1, 2, 0]);
+  expect(items.map((item) => item.tierLevelNum)).toEqual([1, 2, 3]);
+  expect(items.map((item) => item.puzzle.cars)).toEqual([FIXTURE, boardA, boardB]);
 });
 
 describe("applyMove", () => {

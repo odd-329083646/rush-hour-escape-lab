@@ -1,7 +1,13 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { IS_OFFLINE_MODE, loadPuzzlesAsync, type PuzzleRaw } from "@/engine/game";
+import {
+  IS_OFFLINE_MODE,
+  loadPuzzlesAsync,
+  getPuzzlesForTier,
+  TIERS,
+  type PuzzleRaw,
+} from "@/engine/game";
 import { puzzleRepository } from "@/services/puzzleRepository";
 
 const JSON_PATH = path.resolve(process.cwd(), "public/puzzles.json");
@@ -38,7 +44,7 @@ describe("public/puzzles.json", () => {
 });
 
 describe("loadPuzzlesAsync", () => {
-  it("fetches the puzzle file and inflates vehicles in catalogue order", async () => {
+  it("sorts the loaded catalogue and inflates vehicle definitions", async () => {
     const raw: PuzzleRaw[] = [
       {
         par: 20,
@@ -54,7 +60,9 @@ describe("loadPuzzlesAsync", () => {
       vi.fn(async () => new Response(JSON.stringify(raw), { status: 200 })),
     );
     const loaded = await loadPuzzlesAsync(puzzleRepository);
-    expect(loaded.map((p) => p.par)).toEqual([20, 5]);
+    expect(loaded.map((p) => p.par)).toEqual([5, 20]);
+    expect(loaded.map((p) => p.globalLevelNumber)).toEqual([1, 2]);
+    expect(loaded.map((p) => p.sourceIndex)).toEqual([1, 0]);
     // every car got its full definition inflated from CAR_DEFAULTS
     for (const p of loaded)
       for (const c of p.cars) {
@@ -63,6 +71,36 @@ describe("loadPuzzlesAsync", () => {
         expect([2, 3]).toContain(c.len);
       }
     expect(IS_OFFLINE_MODE).toBe(false);
+  });
+
+  it("assigns contiguous global numbers to all 541 puzzles and filters tiers by par", async () => {
+    const raw = readRawPuzzles() as PuzzleRaw[];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify(raw), { status: 200 })),
+    );
+
+    const loaded = await loadPuzzlesAsync(puzzleRepository);
+
+    const pars = loaded.map((puzzle) => puzzle.par);
+    expect(loaded).toHaveLength(541);
+    expect(pars).toEqual([...pars].sort((a, b) => a - b));
+    expect(loaded.map((puzzle) => puzzle.globalLevelNumber)).toEqual(
+      Array.from({ length: 541 }, (_, index) => index + 1),
+    );
+    expect(new Set(loaded.map((puzzle) => puzzle.sourceIndex)).size).toBe(541);
+
+    const firstTier = TIERS[0];
+    if (!firstTier) throw new Error("Missing first tier");
+    const tierItems = getPuzzlesForTier(firstTier, loaded);
+    expect(
+      tierItems.every(
+        ({ puzzle }) => puzzle.par >= firstTier.minPar && puzzle.par <= firstTier.maxPar,
+      ),
+    ).toBe(true);
+    expect(tierItems.map((item) => item.tierLevelNum)).toEqual(
+      tierItems.map((item) => item.globalIdx + 1),
+    );
   });
 
   // The offline path builds its stages on the fly and validates each one with a
