@@ -23,6 +23,7 @@ import { GameArena } from "@/components/game-board";
 import { DailyCalendar } from "./daily-calendar";
 import { blApi } from "@/engine/blApi";
 import { BOARD_RESET_COST } from "@/engine/rewardPolicy";
+import { soundEngine } from "@/audio/soundEngine";
 
 export function DailyGame({
   date,
@@ -315,6 +316,7 @@ export function DailyGame({
                   setResetInsufficient(true);
                   return;
                 }
+                soundEngine.playReset();
                 reset(start);
               }}
             >

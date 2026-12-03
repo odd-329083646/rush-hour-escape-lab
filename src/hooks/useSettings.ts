@@ -4,6 +4,8 @@ import {
   setPanelsVisible,
   getControlSetting,
   setControlSetting,
+  getAudioVolume,
+  setAudioVolume,
   storageService,
 } from "@/services/storageService";
 
@@ -11,8 +13,11 @@ const readDrag = () => getControlSetting("dragEnabled");
 const readKeyboard = () => getControlSetting("keyboardEnabled");
 const readMusic = () => getControlSetting("musicEnabled");
 const readSfx = () => getControlSetting("sfxEnabled");
+const readMusicVolume = () => getAudioVolume("music");
+const readSfxVolume = () => getAudioVolume("sfx");
 const defaultOn = () => true;
 const defaultOff = () => false;
+const defaultVolume = () => 1;
 const setDragEnabled = (enabled: boolean) => setControlSetting("dragEnabled", enabled);
 const setKeyboardEnabled = (enabled: boolean) => setControlSetting("keyboardEnabled", enabled);
 const setMusicEnabled = (enabled: boolean) => setControlSetting("musicEnabled", enabled);
@@ -23,6 +28,8 @@ export function useSettings() {
   const keyboardEnabled = useSyncExternalStore(storageService.subscribe, readKeyboard, defaultOn);
   const musicEnabled = useSyncExternalStore(storageService.subscribe, readMusic, defaultOn);
   const sfxEnabled = useSyncExternalStore(storageService.subscribe, readSfx, defaultOn);
+  const musicVolume = useSyncExternalStore(storageService.subscribe, readMusicVolume, defaultVolume);
+  const sfxVolume = useSyncExternalStore(storageService.subscribe, readSfxVolume, defaultVolume);
   const panelsVisible = useSyncExternalStore(storageService.subscribe, getPanelsVisible, defaultOff);
   return {
     panelsVisible,
@@ -35,5 +42,9 @@ export function useSettings() {
     sfxEnabled,
     setMusicEnabled,
     setSfxEnabled,
+    musicVolume,
+    sfxVolume,
+    setMusicVolume: (volume: number) => setAudioVolume("music", volume),
+    setSfxVolume: (volume: number) => setAudioVolume("sfx", volume),
   };
 }

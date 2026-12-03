@@ -2,6 +2,7 @@ import { act, renderHook, cleanup } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useGameEngine, movementRange } from "./useGameEngine";
 import { fallbackRacePuzzles } from "@/engine/tournament";
+import { soundEngine } from "@/audio/soundEngine";
 
 afterEach(() => {
   cleanup();
@@ -34,6 +35,17 @@ it("keeps the local timer running independently and stops it on completion", () 
   act(() => result.current.setWonAt(11000));
   act(() => vi.advanceTimersByTime(1000));
   expect(result.current.now).toBe(11000);
+});
+it("reports victory transitions to the shared audio engine", () => {
+  const setVictoryActive = vi.spyOn(soundEngine, "setVictoryActive");
+  const { result, unmount } = renderHook(() => useGameEngine());
+
+  act(() => result.current.setWonAt(2000));
+  expect(setVictoryActive).toHaveBeenLastCalledWith(true);
+
+  unmount();
+  expect(setVictoryActive).toHaveBeenLastCalledWith(false);
+  setVictoryActive.mockRestore();
 });
 it("restricts visual drag to free cells without crossing hidden blockers", () => {
   const cars = fallbackRacePuzzles()[0]?.cars ?? [];

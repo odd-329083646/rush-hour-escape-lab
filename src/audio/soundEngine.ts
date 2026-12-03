@@ -11,12 +11,22 @@ class SoundEngine {
   // Two independent channels: effects and background music never gate each other.
   private sfxEnabled = true;
   private musicEnabled = true;
+  private sfxVolume = 1;
+  private musicVolume = 1;
+  private sfxBus: GainNode | null = null;
+  private musicBus: GainNode | null = null;
+  private gameplayActive = false;
+  private victoryActive = false;
+  private victoryMusicStarted = false;
+  private musicWasActiveBeforeVictory = false;
   private musicActive = false;
   private musicAudio: HTMLAudioElement | null = null;
   private musicTimer: number | null = null;
   private musicNodes = new Set<OscillatorNode>();
+  private victoryNodes = new Set<OscillatorNode>();
   private chordIndex = 0;
   private lastMoveSoundAt = 0;
+  private lastCollisionSoundAt = Number.NEGATIVE_INFINITY;
 
   private ensureContext(): AudioContext | null {
     if (typeof window === "undefined") return null;
@@ -41,12 +51,96 @@ class SoundEngine {
   /** Sound-effects channel: gates clicks, moves, collisions and win sounds only. */
   public setSfxEnabled(enabled: boolean): void {
     this.sfxEnabled = enabled;
+    this.updateChannelGain(this.sfxBus, enabled ? this.sfxVolume : 0);
+  }
+
+  public setSfxVolume(volume: number): void {
+    this.sfxVolume = this.clampVolume(volume);
+    this.updateChannelGain(this.sfxBus, this.sfxEnabled ? this.sfxVolume : 0);
   }
 
   /** Music channel: turning it off stops the track at once; effects keep playing. */
   public setMusicEnabled(enabled: boolean): void {
     this.musicEnabled = enabled;
-    if (!enabled) this.stopMusic();
+    this.updateMusicVolume();
+    if (!enabled) {
+      this.stopMusic();
+      this.stopVictoryMusic();
+    } else if (this.victoryActive) {
+      this.startVictoryMusic();
+    }
+  }
+
+  public setMusicVolume(volume: number): void {
+    this.musicVolume = this.clampVolume(volume);
+    this.updateMusicVolume();
+  }
+
+  public setGameplayActive(active: boolean): void {
+    this.gameplayActive = active;
+    this.updateMusicVolume();
+  }
+
+  public setVictoryActive(active: boolean): void {
+    if (this.victoryActive === active) return;
+
+    if (active) {
+      this.musicWasActiveBeforeVictory = this.musicActive;
+      this.victoryActive = true;
+      this.updateMusicVolume();
+      this.pauseBackgroundMusic();
+      this.startVictoryMusic();
+      return;
+    }
+
+    this.stopVictoryMusic();
+    this.victoryActive = false;
+    this.updateMusicVolume();
+    const shouldResume = this.musicWasActiveBeforeVictory;
+    this.musicWasActiveBeforeVictory = false;
+    if (shouldResume && this.musicEnabled) this.resumeBackgroundMusic();
+  }
+
+  private clampVolume(volume: number): number {
+    return Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 1;
+  }
+
+  private musicGain(): number {
+    if (!this.musicEnabled) return 0;
+    return this.musicVolume * (this.gameplayActive && !this.victoryActive ? 0.3 : 1);
+  }
+
+  private backgroundAudioVolume(): number {
+    if (!this.musicEnabled || this.victoryActive) return 0;
+    return 0.18 * this.musicVolume * (this.gameplayActive ? 0.3 : 1);
+  }
+
+  private updateMusicVolume(): void {
+    this.updateChannelGain(this.musicBus, this.musicGain());
+    if (this.musicAudio) this.musicAudio.volume = this.backgroundAudioVolume();
+  }
+
+  private getChannelBus(ctx: AudioContext, channel: "music" | "sfx"): GainNode {
+    const current = channel === "music" ? this.musicBus : this.sfxBus;
+    if (current) return current;
+
+    const bus = ctx.createGain();
+    bus.gain.value = channel === "music"
+      ? this.musicGain()
+      : this.sfxEnabled
+        ? this.sfxVolume
+        : 0;
+    bus.connect(ctx.destination);
+    if (channel === "music") this.musicBus = bus;
+    else this.sfxBus = bus;
+    return bus;
+  }
+
+  private updateChannelGain(bus: GainNode | null, volume: number): void {
+    if (!bus || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    bus.gain.cancelScheduledValues(now);
+    bus.gain.setTargetAtTime(volume, now, 0.04);
   }
 
   private createSoftNoise(ctx: AudioContext, durationSec: number): AudioBufferSourceNode {
@@ -110,7 +204,7 @@ class SoundEngine {
     osc1.connect(filter);
     osc2.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.getChannelBus(ctx, "sfx"));
 
     osc1.start(now);
     osc2.start(now);
@@ -118,9 +212,58 @@ class SoundEngine {
     osc2.stop(now + 0.12);
   }
 
+  public playHint(): void {
+    this.playSfxNotes([880, 1174]);
+  }
+
+  public playReset(): void {
+    this.playSfxNotes([587, 392], 0.08, "triangle");
+  }
+
+  public playPurchase(): void {
+    this.playSfxNotes([523, 659, 784], 0.075);
+  }
+
+  public playPackUnlock(): void {
+    this.playSfxNotes([392, 523, 659, 1047], 0.065);
+  }
+
+  public playInsufficientCoins(): void {
+    this.playSfxNotes([246, 196], 0.1, "triangle");
+  }
+
+  private playSfxNotes(
+    frequencies: readonly number[],
+    spacing = 0.07,
+    type: OscillatorType = "sine",
+  ): void {
+    if (!this.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const start = ctx.currentTime;
+    frequencies.forEach((frequency, index) => {
+      const at = start + index * spacing;
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, at);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.linearRampToValueAtTime(0.12, at + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.14);
+      oscillator.connect(gain);
+      gain.connect(this.getChannelBus(ctx, "sfx"));
+      oscillator.start(at);
+      oscillator.stop(at + 0.15);
+    });
+  }
+
   /** צליל התנגשות עמום (מתאים גם למכוניות בלתי נראות / חסימה) */
   public playCollision(): void {
     if (!this.sfxEnabled) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastCollisionSoundAt < 280) return;
+    this.lastCollisionSoundAt = nowMs;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -138,7 +281,7 @@ class SoundEngine {
     thudGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
 
     thudOsc.connect(thudGain);
-    thudGain.connect(ctx.destination);
+    thudGain.connect(this.getChannelBus(ctx, "sfx"));
     thudOsc.start(now);
     thudOsc.stop(now + 0.16);
 
@@ -157,7 +300,7 @@ class SoundEngine {
 
     noise.connect(filter);
     filter.connect(noiseGain);
-    noiseGain.connect(ctx.destination);
+    noiseGain.connect(this.getChannelBus(ctx, "sfx"));
     noise.start(now);
     noise.stop(now + 0.11);
   }
@@ -190,7 +333,7 @@ class SoundEngine {
 
       osc.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.getChannelBus(ctx, "sfx"));
 
       osc.start(start);
       osc.stop(start + 0.3);
@@ -224,7 +367,7 @@ class SoundEngine {
 
       osc.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.getChannelBus(ctx, "sfx"));
 
       osc.start(start);
       osc.stop(start + 0.38);
@@ -233,7 +376,12 @@ class SoundEngine {
 
   /** מוזיקת רקע רגועה ונעימה (אקורדים רכים ומסוננים) */
   public startMusic(): void {
-    if (!this.musicEnabled || this.musicActive || typeof window === "undefined") return;
+    if (!this.musicEnabled || typeof window === "undefined") return;
+    if (this.victoryActive) {
+      this.startVictoryMusic();
+      return;
+    }
+    if (this.musicActive) return;
     this.musicActive = true;
 
     if (typeof Audio !== "undefined") {
@@ -241,7 +389,7 @@ class SoundEngine {
         const audio = new Audio(AUDIO_ASSETS.bgm);
         this.musicAudio = audio;
         audio.loop = true;
-        audio.volume = 0.18;
+        audio.volume = this.backgroundAudioVolume();
         audio.onerror = () => this.startFallbackMusic(audio);
 
         const playback = audio.play();
@@ -251,6 +399,7 @@ class SoundEngine {
               // Autoplay blocked: release the channel so the next user gesture retries.
               if (this.musicAudio === audio) {
                 audio.onerror = null;
+                audio.pause();
                 this.musicAudio = null;
                 this.musicActive = false;
               }
@@ -270,7 +419,7 @@ class SoundEngine {
   }
 
   private startFallbackMusic(failedAudio?: HTMLAudioElement): void {
-    if (!this.musicActive || !this.musicEnabled) return;
+    if (!this.musicActive || !this.musicEnabled || this.victoryActive) return;
     if (failedAudio && this.musicAudio !== failedAudio) return;
 
     if (this.musicAudio) {
@@ -318,7 +467,7 @@ class SoundEngine {
 
         osc.connect(filter);
         filter.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.getChannelBus(this.ctx, "music"));
 
         this.musicNodes.add(osc);
         osc.addEventListener("ended", () => this.musicNodes.delete(osc), { once: true });
@@ -360,6 +509,88 @@ class SoundEngine {
       }
     }
     this.musicNodes.clear();
+  }
+
+  private pauseBackgroundMusic(): void {
+    if (!this.musicActive) return;
+    if (this.musicAudio) {
+      this.musicAudio.pause();
+      return;
+    }
+    if (this.musicTimer !== null) {
+      window.clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+    for (const node of this.musicNodes) {
+      try {
+        node.stop();
+      } catch {
+        // Nodes that already ended cannot be stopped again.
+      }
+    }
+    this.musicNodes.clear();
+  }
+
+  private resumeBackgroundMusic(): void {
+    if (!this.musicActive || !this.musicEnabled || this.victoryActive) return;
+    if (this.musicAudio) {
+      const audio = this.musicAudio;
+      audio.volume = this.backgroundAudioVolume();
+      try {
+        const playback = audio.play();
+        if (playback && typeof playback.catch === "function") {
+          void playback.catch(() => this.startFallbackMusic(audio));
+        }
+      } catch {
+        this.startFallbackMusic(audio);
+      }
+      return;
+    }
+    this.startFallbackMusic();
+  }
+
+  private startVictoryMusic(): void {
+    if (!this.victoryActive || !this.musicEnabled || this.victoryMusicStarted) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    this.victoryMusicStarted = true;
+    const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+    const firstAt = ctx.currentTime + 0.03;
+    notes.forEach((frequency, index) => {
+      const at = firstAt + index * 0.2;
+      const oscillator = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(frequency, at);
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(1800, at);
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.linearRampToValueAtTime(0.1, at + 0.035);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.25);
+      oscillator.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.getChannelBus(ctx, "music"));
+      this.victoryNodes.add(oscillator);
+      oscillator.addEventListener("ended", () => this.victoryNodes.delete(oscillator), {
+        once: true,
+      });
+      oscillator.start(at);
+      oscillator.stop(at + 0.27);
+    });
+  }
+
+  private stopVictoryMusic(): void {
+    for (const node of this.victoryNodes) {
+      try {
+        node.stop();
+      } catch {
+        // Nodes that already ended cannot be stopped again.
+      }
+    }
+    this.victoryNodes.clear();
+    this.victoryMusicStarted = false;
   }
 }
 

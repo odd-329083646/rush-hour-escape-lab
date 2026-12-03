@@ -534,6 +534,27 @@ body { isolation: isolate; }
 .level-picker .toy-button.level-tile { background-color: var(--difficulty-fill); color: var(--difficulty-ink); --button-edge: var(--difficulty-edge); }
 .level-picker .level-tile[data-active="true"] { outline: 3px solid var(--toy-light); outline-offset: 2px; }
 .level-picker .level-tile .text-muted-foreground { color: inherit; }
+.pack-card { transition: border-color .16s ease, background-color .16s ease; }
+.pack-card[data-unlocked="true"] { border-color: color-mix(in oklch, var(--primary) 36%, var(--border)); }
+.pack-card[data-unlocked="false"] { background: color-mix(in oklch, var(--card) 88%, var(--toy-ink)); }
+.pack-card-header { display: grid; min-width: 0; gap: .45rem; }
+.pack-heading { min-height: 2.8rem; gap: .75rem; padding-inline: .5rem; }
+.pack-card-progress { max-width: 58%; text-align: end; }
+.pack-unlock-action { display: grid; gap: .3rem; padding-inline: .5rem; }
+.pack-unlock-button { min-height: 2.6rem; justify-content: center; gap: .45rem; border: 1px solid color-mix(in oklch, var(--toy-yellow) 54%, var(--border)); background: color-mix(in oklch, var(--toy-yellow) 17%, var(--card)); color: var(--foreground); font-weight: 700; }
+.pack-unlock-button:hover { background: color-mix(in oklch, var(--toy-yellow) 28%, var(--card)); }
+.pack-unlock-error { color: var(--destructive); font-size: .75rem; line-height: 1.35; }
+.pack-level-grid { grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr)); gap: .6rem; }
+.audio-setting { display: grid; gap: .5rem; border: 1px solid var(--border); border-radius: .75rem; padding: .75rem; }
+.audio-volume-label { display: flex; align-items: center; justify-content: space-between; gap: .75rem; color: var(--muted-foreground); font-size: .8rem; }
+.audio-volume-label output { min-width: 3ch; color: var(--foreground); font-variant-numeric: tabular-nums; text-align: end; }
+.audio-setting [role="slider"] { min-height: 1.75rem; cursor: pointer; }
+
+@media (max-width: 480px) {
+  .pack-heading { align-items: flex-start; flex-direction: column; }
+  .pack-card-progress { max-width: 100%; text-align: start; }
+  .pack-level-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; }
+}
 
 /* לוח חניון אטום לחלוטין וללא מסגרות צהובות בצדדים */
 .board {

@@ -96,9 +96,22 @@ export function initializeStorage() {
 }
 
 export type ControlSetting = "dragEnabled" | "keyboardEnabled" | "musicEnabled" | "sfxEnabled";
+export type AudioChannel = "music" | "sfx";
 
 export function getControlSetting(key: ControlSetting): boolean {
   return storageService.getItem(key) !== "false";
+}
+
+export function getAudioVolume(channel: AudioChannel): number {
+  const saved = storageService.getItem(`${channel}Volume`);
+  if (saved === null) return 1;
+  const volume = Number(saved);
+  return Number.isFinite(volume) && volume >= 0 && volume <= 1 ? volume : 1;
+}
+
+export function setAudioVolume(channel: AudioChannel, volume: number) {
+  if (!Number.isFinite(volume)) return;
+  storageService.setItem(`${channel}Volume`, String(Math.max(0, Math.min(1, volume))));
 }
 
 export function getPanelsVisible(): boolean {

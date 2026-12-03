@@ -6,7 +6,10 @@ import {
   minSolution,
   pickHidden,
   runPlan,
+  getPuzzlePacks,
   getPuzzlesForTier,
+  getSolvedCountInPuzzlePack,
+  isPuzzlePackUnlocked,
   TIERS,
   type Car,
 } from "./puzzles";
@@ -49,6 +52,82 @@ it("sorts tier puzzles globally by par and canonical board while preserving sour
   expect(items.map((item) => item.progressIdx)).toEqual([1, 2, 0]);
   expect(items.map((item) => item.tierLevelNum)).toEqual([1, 2, 3]);
   expect(items.map((item) => item.puzzle.cars)).toEqual([FIXTURE, boardA, boardB]);
+});
+
+describe("stable puzzle packs", () => {
+  const seedCatalogue = () =>
+    Array.from({ length: 541 }, (_, sourceIndex) => ({
+      par: 5 + (sourceIndex % 5) * 10,
+      cars: FIXTURE,
+      sourceIndex,
+    }));
+
+  it("creates varied packs of about 50 with continuous global numbering", () => {
+    const packs = getPuzzlePacks(seedCatalogue());
+
+    expect(packs.map((pack) => pack.levels.length)).toEqual([
+      50, 50, 49, 49, 49, 49, 49, 49, 49, 49, 49,
+    ]);
+    expect(packs.flatMap((pack) => pack.levels.map((level) => level.globalLevelNumber))).toEqual(
+      Array.from({ length: 541 }, (_, index) => index + 1),
+    );
+    expect(
+      packs.flatMap((pack) => pack.levels.map((level) => level.packLevelNumber)),
+    ).toEqual(packs.flatMap((pack) => pack.levels.map((_, index) => index + 1)));
+    expect(packs.flatMap((pack) => pack.levels.map((level) => level.globalIdx))).toEqual(
+      Array.from({ length: 541 }, (_, index) => index),
+    );
+    expect(
+      packs
+        .flatMap((pack) => pack.levels)
+        .every((level) => level.progressIdx === level.puzzle.sourceIndex),
+    ).toBe(true);
+    for (const pack of packs) {
+      expect(new Set(pack.levels.map(({ puzzle }) => puzzle.par)).size).toBe(5);
+    }
+  });
+
+  it("keeps complete earlier packs stable as appended puzzles fill and extend the last pack", () => {
+    const initial = getPuzzlePacks(seedCatalogue());
+    const appended = seedCatalogue();
+    for (let sourceIndex = 541; sourceIndex <= 542; sourceIndex++) {
+      appended.push({ par: 5 + (sourceIndex % 5) * 10, cars: FIXTURE, sourceIndex });
+    }
+    const updated = getPuzzlePacks(appended);
+
+    for (let packIndex = 0; packIndex < 10; packIndex++) {
+      expect(updated[packIndex]?.levels.map(({ progressIdx }) => progressIdx)).toEqual(
+        initial[packIndex]?.levels.map(({ progressIdx }) => progressIdx),
+      );
+    }
+    expect(updated[10]?.levels).toHaveLength(50);
+    expect(updated[11]?.levels.map(({ progressIdx }) => progressIdx)).toEqual([542]);
+    expect(updated.flatMap((pack) => pack.levels.map((level) => level.globalLevelNumber))).toEqual(
+      Array.from({ length: 543 }, (_, index) => index + 1),
+    );
+  });
+
+  it("unlocks the next pack only after every puzzle in the previous pack is solved", () => {
+    const packs = getPuzzlePacks(seedCatalogue());
+    const previousPack = packs[0];
+    if (!previousPack) throw new Error("Missing first pack");
+    const progress = Object.fromEntries(
+      previousPack.levels.slice(1).map(({ progressIdx }) => [
+        progressIdx,
+        { stars: 3, bestTime: 10, bestMoves: 5 },
+      ]),
+    );
+
+    expect(getSolvedCountInPuzzlePack(previousPack, progress)).toBe(49);
+    expect(isPuzzlePackUnlocked(1, packs, progress)).toBe(false);
+    expect(isPuzzlePackUnlocked(1, packs, progress, [2])).toBe(true);
+
+    const firstLevel = previousPack.levels[0];
+    if (!firstLevel) throw new Error("Missing first level");
+    progress[firstLevel.progressIdx] = { stars: 1, bestTime: 12, bestMoves: 7 };
+    expect(getSolvedCountInPuzzlePack(previousPack, progress)).toBe(50);
+    expect(isPuzzlePackUnlocked(1, packs, progress)).toBe(true);
+  });
 });
 
 describe("applyMove", () => {

@@ -13,9 +13,12 @@ import {
   getNextBestMove,
   getPuzzlesForTier,
   getSolvesCountInTier,
+  getPuzzlePacks,
+  getSolvedCountInPuzzlePack,
   isOutOfMoves,
   isSolved,
   isTierUnlocked,
+  isPuzzlePackUnlocked,
   loadPuzzlesAsync,
   minSolution,
   pickHidden,
@@ -38,7 +41,12 @@ import {
   getSavedProgress,
   saveLevelProgress,
 } from "./rewards";
-import { awardOnce, spendCoins } from "./rewardPolicy";
+import {
+  awardOnce,
+  getPurchasedPackNumbers,
+  purchasePackUnlock,
+  spendCoins,
+} from "./rewardPolicy";
 import {
   COUNTRIES,
   flag,
@@ -92,6 +100,7 @@ import * as supabaseService from "@/services/supabaseService";
 export type PuzzleItem = (typeof DEFAULT_PUZZLES)[number];
 export type TierItem = (typeof TIERS)[number];
 export type TierPuzzlesResult = ReturnType<typeof getPuzzlesForTier>;
+export type PuzzlePacksResult = ReturnType<typeof getPuzzlePacks>;
 export type LevelProgressMap = ReturnType<typeof getSavedProgress>;
 export type SaveProgressResult = ReturnType<typeof saveLevelProgress>;
 export type ProfileInput = Parameters<typeof saveProfile>[0];
@@ -132,6 +141,14 @@ export interface BlApi {
     getPuzzlesForTier(tier: TierItem, puzzles: readonly PuzzleItem[]): TierPuzzlesResult;
     getSolvesCountInTier(tier: TierItem, puzzles: readonly PuzzleItem[], progress: LevelProgressMap): number;
     isTierUnlocked(tierIndex: number, puzzles: readonly PuzzleItem[], progress: LevelProgressMap): boolean;
+    getPuzzlePacks(puzzles: readonly PuzzleItem[]): PuzzlePacksResult;
+    getSolvedCountInPuzzlePack(pack: PuzzlePacksResult[number], progress: LevelProgressMap): number;
+    isPuzzlePackUnlocked(
+      packIndex: number,
+      packs: PuzzlePacksResult,
+      progress: LevelProgressMap,
+      purchasedPackNumbers?: readonly number[],
+    ): boolean;
     generatePuzzle(): Promise<PuzzleItem>;
     findNextMove(cars: Car[]): Promise<{ id: string; move: Move; steps: number } | null>;
   };
@@ -159,6 +176,8 @@ export interface BlApi {
     addCoins(amount: number, storage?: StoragePort): number;
     spendCoins(amount: number, storage?: StoragePort): boolean;
     awardOnce(flagKey: string, amount: number, storage?: StoragePort): boolean;
+    getPurchasedPackNumbers(level: Level, storage?: StoragePort): number[];
+    purchasePackUnlock(level: Level, packNumber: number, storage?: StoragePort): boolean;
     getSavedProgress(level: Level, storage?: StoragePort): LevelProgressMap;
     saveLevelProgress(
       level: Level,
@@ -266,6 +285,9 @@ export function createBlApi(deps: {
         getSolvesCountInTier(tier, [...puzzles], progress),
       isTierUnlocked: (tierIndex, puzzles, progress) =>
         isTierUnlocked(tierIndex, [...puzzles], progress),
+      getPuzzlePacks: (puzzles) => getPuzzlePacks([...puzzles]),
+      getSolvedCountInPuzzlePack,
+      isPuzzlePackUnlocked,
       generatePuzzle,
       findNextMove,
     },
@@ -285,6 +307,9 @@ export function createBlApi(deps: {
       addCoins: (amount, s = storage) => addCoins(amount, s),
       spendCoins: (amount, s = storage) => spendCoins(amount, s),
       awardOnce: (flagKey, amount, s = storage) => awardOnce(flagKey, amount, s),
+      getPurchasedPackNumbers: (level, s = storage) => getPurchasedPackNumbers(level, s),
+      purchasePackUnlock: (level, packNumber, s = storage) =>
+        purchasePackUnlock(level, packNumber, s),
       getSavedProgress: (level, s = storage) => getSavedProgress(level, s),
       saveLevelProgress: (
         level,

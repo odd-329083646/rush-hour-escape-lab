@@ -11,6 +11,7 @@ import {
   Home,
   Layers,
   Lock,
+  Coins,
   RotateCcw,
   Send,
   Shuffle,
@@ -20,7 +21,7 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
-import { LEVELS, IS_OFFLINE_MODE, TIERS, type Level, type Move } from "@/engine/game";
+import { LEVELS, IS_OFFLINE_MODE, type Level, type Move } from "@/engine/game";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -37,7 +38,8 @@ import { HintSelection } from "@/components/hint-selection";
 import { VictoryOverlay, FailureOverlay } from "@/components/victory-overlay";
 import { CoinsBadge } from "@/components/coins-badge";
 import { BoardWarning, GameArena } from "@/components/game-board";
-import { BOARD_RESET_COST } from "@/engine/rewardPolicy";
+import { BOARD_RESET_COST, PACK_UNLOCK_COST } from "@/engine/rewardPolicy";
+import { soundEngine } from "@/audio/soundEngine";
 import { useEffect, useRef, useState } from "react";
 
 export const Route = createFileRoute("/game/$level")({
@@ -70,12 +72,13 @@ function Game() {
   const { level } = Route.useParams() as { level: Level };
   const {
     openHints,
-    tiers,
+    packs,
     drawRandom,
     t,
     murderer,
     idx,
     puzzle,
+    puzzles,
     cars,
     initialCars,
     moves,
@@ -106,15 +109,16 @@ function Game() {
     boardCars,
     murdererBoard,
     setMurdererBoard,
-    collapsedTiers,
+    collapsedPacks,
     won,
     wonAt,
     clock,
     progress,
-    toggleTier,
+    togglePack,
     formatTime,
     loadPuzzle,
     jumpTo,
+    unlockPack,
     start,
     useHint,
     execute,
@@ -129,10 +133,24 @@ function Game() {
     handlePointerUp,
   } = useStandardGame(level);
 
+  const nextPuzzle = puzzles[idx + 1];
+  const currentPack = packs.find((pack) => pack.packIndex === (puzzle.packIndex ?? 0));
+  const nextUnsolvedInCurrentPack = currentPack?.levels.find(
+    ({ progressIdx }) => (progress[progressIdx]?.stars ?? 0) === 0,
+  );
+  const nextPackUnlocked = nextPuzzle
+    ? (packs.find((pack) => pack.packIndex === (nextPuzzle.packIndex ?? 0))?.unlocked ?? false)
+    : false;
+  const nextLevelIndex =
+    nextPuzzle &&
+    ((nextPuzzle.packIndex ?? 0) === (puzzle.packIndex ?? 0) || nextPackUnlocked)
+      ? idx + 1
+      : nextUnsolvedInCurrentPack?.globalIdx;
   const victoryReady = useExitAnimation(wonAt);
   const planEndRef = useRef<HTMLDivElement | null>(null);
   const [resetConfirmationOpen, setResetConfirmationOpen] = useState(false);
   const [resetInsufficient, setResetInsufficient] = useState(false);
+  const [packUnlockError, setPackUnlockError] = useState<number | null>(null);
   const requestReset = () => {
     const boardChanged =
       cars.length !== initialCars.length ||
@@ -206,7 +224,9 @@ function Game() {
         <h1 className="min-w-0 truncate font-display text-sm font-bold md:text-xl">
           {t(`level.${level}`)}{" "}
           <span className="text-muted-foreground">
-            · {t("level", { n: puzzle.globalLevelNumber ?? idx + 1 })}
+            · {t("packTitle", { n: puzzle.packNumber ?? (puzzle.packIndex ?? 0) + 1 })}
+            {" · "}
+            {t("level", { n: puzzle.packLevelNumber ?? idx + 1 })}
           </span>
         </h1>
 
@@ -424,7 +444,11 @@ function Game() {
             </Button>
             <Button
               className="victory-next"
-              onClick={() => (isLast ? loadPuzzle(idx) : jumpTo(idx + 1))}
+              disabled={!isLast && nextLevelIndex === undefined}
+              onClick={() => {
+                if (isLast) loadPuzzle(idx);
+                else if (nextLevelIndex !== undefined) jumpTo(nextLevelIndex);
+              }}
             >
               {t(isLast ? "playAgain" : "nextLevel")}
             </Button>
@@ -460,46 +484,73 @@ function Game() {
             </div>
 
             <div className="flex flex-1 flex-col gap-4 overflow-auto p-4">
-              {tiers.map(({ tier, tierIdx, unlocked, solvedCount, tierItems, remaining }) => {
-                if (tierItems.length === 0) return null;
-                const isCollapsed = !!collapsedTiers[tier.id];
+              {packs.map((pack) => {
+                const isCollapsed = !!collapsedPacks[pack.packNumber];
+                const hasUnlockError = packUnlockError === pack.packIndex;
 
                 return (
-                  <div key={tier.id} className="rounded-lg border bg-card p-3">
-                    <Button
-                      variant="ghost"
-                      onClick={() => toggleTier(tier.id)}
-                      className="flex w-full items-center justify-between text-start transition-colors hover:opacity-80"
-                    >
-                      <div className="flex items-center gap-2 text-sm font-bold sm:text-base">
-                        {!unlocked ? (
-                          <Lock className="h-4 w-4 shrink-0 text-amber-500" />
-                        ) : (
-                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
-                        )}
-                        <span>
-                          {t(tierIdx === TIERS.length - 1 ? "tierTitleLast" : "tierTitle", {
-                            n: tierIdx + 1,
-                            min: tier.minPar,
-                            max: tier.maxPar,
-                          })}
+                  <div
+                    key={pack.packNumber}
+                    className="pack-card rounded-lg border bg-card p-3"
+                    data-unlocked={pack.unlocked}
+                  >
+                    <div className="pack-card-header">
+                      <Button
+                        variant="ghost"
+                        onClick={() => togglePack(pack.packNumber)}
+                        className="pack-heading flex w-full items-center justify-between text-start transition-colors hover:opacity-80"
+                      >
+                        <span className="flex min-w-0 items-center gap-2 text-sm font-bold sm:text-base">
+                          {!pack.unlocked ? (
+                            <Lock className="h-4 w-4 shrink-0 text-amber-500" />
+                          ) : (
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                          )}
+                          <span>{t("packTitle", { n: pack.packNumber })}</span>
+                          {isCollapsed ? (
+                            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          ) : (
+                            <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          )}
                         </span>
-                        {isCollapsed ? (
-                          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-                        ) : (
-                          <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" />
-                        )}
-                      </div>
-                      <span className="text-xs text-muted-foreground">
-                        {unlocked
-                          ? t("tierSolved", { a: solvedCount, b: tierItems.length })
-                          : t("tierLocked", { n: remaining })}
-                      </span>
-                    </Button>
+                        <span className="pack-card-progress text-xs text-muted-foreground">
+                          {pack.unlocked
+                            ? t("tierSolved", {
+                                a: pack.solvedCount,
+                                b: pack.levels.length,
+                              })
+                            : t("packLocked", { n: pack.remainingToUnlock })}
+                        </span>
+                      </Button>
+                      {!pack.unlocked && (
+                        <div className="pack-unlock-action">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            className="pack-unlock-button"
+                            onClick={() => {
+                              if (unlockPack(pack.packIndex)) setPackUnlockError(null);
+                              else setPackUnlockError(pack.packIndex);
+                            }}
+                          >
+                            <Coins className="h-4 w-4 shrink-0" />
+                            {t("packUnlock", { cost: PACK_UNLOCK_COST })}
+                          </Button>
+                          {hasUnlockError && (
+                            <p className="pack-unlock-error" role="alert">
+                              {t("packUnlockInsufficient", {
+                                cost: PACK_UNLOCK_COST,
+                                have: coins,
+                              })}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
 
                     {!isCollapsed && (
-                      <div className="mt-3 grid grid-cols-5 gap-2 border-t border-border/50 pt-2">
-                        {tierItems.map(({ globalIdx, progressIdx, tierLevelNum }) => {
+                      <div className="pack-level-grid mt-3 grid border-t border-border/50 pt-2">
+                        {pack.levels.map(({ globalIdx, progressIdx, globalLevelNumber, packLevelNumber }) => {
                           const done = (progress[progressIdx]?.stars ?? 0) > 0;
                           const starCount = progress[progressIdx]?.stars ?? 0;
                           const bestSecs = progress[progressIdx]?.bestTime;
@@ -507,19 +558,21 @@ function Game() {
                           return (
                             <Button
                               variant="ghost"
-                              key={`${tier.id}_${tierLevelNum}`}
-                              disabled={!unlocked}
+                              key={globalLevelNumber}
+                              disabled={!pack.unlocked}
                               onClick={() => jumpTo(globalIdx)}
                               data-active={globalIdx === idx}
                               className="ctrl level-tile relative flex min-h-[4rem] flex-col items-center justify-center p-2 font-display disabled:opacity-40"
                             >
-                              {tierLevelNum}
-                              {!unlocked && <Lock className="h-3 w-3 text-muted-foreground" />}
+                              {packLevelNumber}
+                              {!pack.unlocked && (
+                                <Lock className="h-3 w-3 text-muted-foreground" />
+                              )}
                               {done && (
                                 <CheckCircle2 className="absolute -right-1 -top-1 h-4 w-4 text-primary" />
                               )}
 
-                              {unlocked && starCount > 0 && (
+                              {pack.unlocked && starCount > 0 && (
                                 <div className="mt-1 flex gap-0.5">
                                   {[1, 2, 3].map((s) => (
                                     <Star
@@ -530,7 +583,7 @@ function Game() {
                                 </div>
                               )}
 
-                              {unlocked && done && bestSecs !== undefined && (
+                              {pack.unlocked && done && bestSecs !== undefined && (
                                 <span className="mt-0.5 font-display text-[10px] font-semibold text-muted-foreground">
                                   {formatTime(bestSecs)}
                                 </span>
@@ -578,6 +631,7 @@ function Game() {
                   setResetInsufficient(true);
                   return;
                 }
+                soundEngine.playReset();
                 loadPuzzle(idx);
               }}
             >

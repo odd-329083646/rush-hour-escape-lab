@@ -87,6 +87,10 @@ export function useGameEngine(initialCars: Car[] = []) {
     const timer = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(timer);
   }, [startedAt, wonAt]);
+  useEffect(() => {
+    soundEngine.setVictoryActive(wonAt !== null);
+    return () => soundEngine.setVictoryActive(false);
+  }, [wonAt]);
   return {
     cars,
     currentCars: current,

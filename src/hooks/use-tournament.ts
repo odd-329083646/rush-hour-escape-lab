@@ -316,6 +316,19 @@ export function useTournament({
   }, [register, storage, t]);
 
   const matchId = snapshot?.match?.id;
+  const raceActive = snapshot?.match?.status === "playing";
+  const raceWon =
+    snapshot?.match?.status === "finished" &&
+    snapshot.match.winner === snapshot.guest.id;
+  useEffect(() => {
+    soundEngine.setVictoryActive(raceWon);
+    soundEngine.setGameplayActive(raceActive);
+    return () => {
+      soundEngine.setVictoryActive(false);
+      soundEngine.setGameplayActive(false);
+    };
+  }, [raceActive, raceWon]);
+
   useEffect(() => {
     if (!matchId) {
       setConnected(false);

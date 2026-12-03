@@ -67,6 +67,9 @@ export type PuzzleCatalogueItem = {
   cars: Car[];
   sourceIndex?: number;
   globalLevelNumber?: number;
+  packIndex?: number;
+  packNumber?: number;
+  packLevelNumber?: number;
 };
 
 export let DEFAULT_PUZZLES: PuzzleCatalogueItem[] = INITIAL_FALLBACK;
@@ -448,6 +451,41 @@ export const TIERS: TierConfig[] = [
   },
 ];
 
+export const PUZZLE_PACK_SIZE = 50;
+// This source-index spread preserves the existing 541-puzzle packs as the catalogue grows.
+const PACK_SEED_CATALOGUE_SIZE = 541;
+const PACK_SEED_COUNT = Math.ceil(PACK_SEED_CATALOGUE_SIZE / PUZZLE_PACK_SIZE);
+const LAST_SEED_PACK_ITEM_COUNT =
+  Math.floor(
+    (PACK_SEED_CATALOGUE_SIZE - 1 - (PACK_SEED_COUNT - 1)) / PACK_SEED_COUNT,
+  ) + 1;
+const REMAINING_LAST_SEED_PACK_SLOTS = PUZZLE_PACK_SIZE - LAST_SEED_PACK_ITEM_COUNT;
+
+export interface PuzzlePackLevel {
+  puzzle: PuzzleCatalogueItem;
+  globalIdx: number;
+  progressIdx: number;
+  globalLevelNumber: number;
+  packLevelNumber: number;
+}
+
+export interface PuzzlePack {
+  packIndex: number;
+  packNumber: number;
+  levels: PuzzlePackLevel[];
+}
+
+function packIndexForSource(sourceIndex: number, useSeedDistribution: boolean): number {
+  if (!useSeedDistribution) return Math.floor(sourceIndex / PUZZLE_PACK_SIZE);
+  if (sourceIndex < PACK_SEED_CATALOGUE_SIZE) return sourceIndex % PACK_SEED_COUNT;
+  const appendedIndex = sourceIndex - PACK_SEED_CATALOGUE_SIZE;
+  if (appendedIndex < REMAINING_LAST_SEED_PACK_SLOTS) return PACK_SEED_COUNT - 1;
+  return (
+    PACK_SEED_COUNT +
+    Math.floor((appendedIndex - REMAINING_LAST_SEED_PACK_SLOTS) / PUZZLE_PACK_SIZE)
+  );
+}
+
 export function getPuzzlesForTier(
   tier: TierConfig,
   allPuzzles: readonly PuzzleCatalogueItem[],
@@ -506,26 +544,94 @@ function boardSignature(puzzle: PuzzleCatalogueItem): string {
   );
 }
 
-/** Sort globally while retaining each puzzle's source identity for saved progress. */
+/** Packs spread the original catalogue across difficulty bands and keep appended entries stable. */
 export function sortPuzzleCatalogue(
   puzzles: readonly PuzzleCatalogueItem[],
 ): PuzzleCatalogueItem[] {
-  return puzzles
-    .map((puzzle, originalIndex) => ({
-      puzzle,
-      sourceIndex: puzzle.sourceIndex ?? originalIndex,
-      signature: boardSignature(puzzle),
-    }))
-    .sort((a, b) => {
+  const sourceItems = puzzles.map((puzzle, originalIndex) => ({
+    puzzle,
+    sourceIndex: puzzle.sourceIndex ?? originalIndex,
+  }));
+  const useSeedDistribution = sourceItems.some(
+    ({ sourceIndex }) => sourceIndex >= PACK_SEED_CATALOGUE_SIZE - 1,
+  );
+  const grouped = new Map<number, typeof sourceItems>();
+
+  for (const item of sourceItems) {
+    const packIndex = packIndexForSource(item.sourceIndex, useSeedDistribution);
+    const pack = grouped.get(packIndex);
+    if (pack) pack.push(item);
+    else grouped.set(packIndex, [item]);
+  }
+
+  const ordered: PuzzleCatalogueItem[] = [];
+  for (const packIndex of [...grouped.keys()].sort((a, b) => a - b)) {
+    const pack = grouped.get(packIndex);
+    if (!pack) continue;
+    pack.sort((a, b) => {
       if (a.puzzle.par !== b.puzzle.par) return a.puzzle.par - b.puzzle.par;
-      if (a.signature !== b.signature) return a.signature < b.signature ? -1 : 1;
+      const signatureA = boardSignature(a.puzzle);
+      const signatureB = boardSignature(b.puzzle);
+      if (signatureA !== signatureB) return signatureA < signatureB ? -1 : 1;
       return a.sourceIndex - b.sourceIndex;
-    })
-    .map(({ puzzle, sourceIndex }, index) => ({
-      ...puzzle,
-      sourceIndex,
-      globalLevelNumber: index + 1,
-    }));
+    });
+
+    pack.forEach(({ puzzle, sourceIndex }, packLevelIndex) => {
+      ordered.push({
+        ...puzzle,
+        sourceIndex,
+        packIndex,
+        packNumber: packIndex + 1,
+        packLevelNumber: packLevelIndex + 1,
+        globalLevelNumber: ordered.length + 1,
+      });
+    });
+  }
+  return ordered;
+}
+
+export function getPuzzlePacks(puzzles: readonly PuzzleCatalogueItem[]): PuzzlePack[] {
+  const sorted = sortPuzzleCatalogue(puzzles);
+  const packs = new Map<number, PuzzlePack>();
+
+  sorted.forEach((puzzle, globalIdx) => {
+    const packIndex = puzzle.packIndex ?? 0;
+    let pack = packs.get(packIndex);
+    if (!pack) {
+      pack = { packIndex, packNumber: packIndex + 1, levels: [] };
+      packs.set(packIndex, pack);
+    }
+    pack.levels.push({
+      puzzle,
+      globalIdx,
+      progressIdx: puzzle.sourceIndex ?? globalIdx,
+      globalLevelNumber: puzzle.globalLevelNumber ?? globalIdx + 1,
+      packLevelNumber: puzzle.packLevelNumber ?? pack.levels.length + 1,
+    });
+  });
+
+  return [...packs.values()].sort((a, b) => a.packIndex - b.packIndex);
+}
+
+export function getSolvedCountInPuzzlePack(
+  pack: PuzzlePack,
+  progress: Record<number, LevelStats>,
+): number {
+  return pack.levels.filter((level) => (progress[level.progressIdx]?.stars ?? 0) > 0).length;
+}
+
+/** A pack unlocks only after every puzzle in the preceding pack has been solved. */
+export function isPuzzlePackUnlocked(
+  packIndex: number,
+  packs: readonly PuzzlePack[],
+  progress: Record<number, LevelStats>,
+  purchasedPackNumbers: readonly number[] = [],
+): boolean {
+  if (packIndex <= 0) return true;
+  const pack = packs.find((item) => item.packIndex === packIndex);
+  if (pack && purchasedPackNumbers.includes(pack.packNumber)) return true;
+  const previousPack = packs.find((pack) => pack.packIndex === packIndex - 1);
+  return !!previousPack && getSolvedCountInPuzzlePack(previousPack, progress) === previousPack.levels.length;
 }
 
 export function setPuzzleCatalogue(puzzles: readonly PuzzleCatalogueItem[], offline: boolean) {

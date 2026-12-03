@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { soundEngine } from "@/audio/soundEngine";
 import { getControlSetting } from "@/services/storageService";
 import { useSettings } from "@/hooks/useSettings";
@@ -9,7 +9,8 @@ import { useSettings } from "@/hooks/useSettings";
  * toggling one never touches the other.
  */
 export function useAudioSync() {
-  const { musicEnabled, sfxEnabled } = useSettings();
+  const { musicEnabled, sfxEnabled, musicVolume, sfxVolume } = useSettings();
+  const previousMusicEnabled = useRef(musicEnabled);
 
   useEffect(() => {
     // Read the device value directly: the first render uses the server default.
@@ -17,19 +18,35 @@ export function useAudioSync() {
   }, [sfxEnabled]);
 
   useEffect(() => {
+    soundEngine.setSfxVolume(sfxVolume);
+  }, [sfxVolume]);
+
+  useEffect(() => {
+    soundEngine.setMusicVolume(musicVolume);
+  }, [musicVolume]);
+
+  useEffect(() => {
     const enabled = getControlSetting("musicEnabled");
     soundEngine.setMusicEnabled(enabled);
-    if (!enabled) return;
+    if (enabled) {
+      // Capture gestures anywhere in the app, before a control can stop propagation.
+      const start = () => {
+        if (getControlSetting("musicEnabled")) soundEngine.startMusic();
+      };
+      window.addEventListener("pointerdown", start, true);
+      window.addEventListener("keydown", start, true);
 
-    // Browsers may block playback until the player interacts; the engine
-    // swallows that refusal and every gesture retries until music is running.
-    const start = () => soundEngine.startMusic();
-    start();
-    window.addEventListener("pointerdown", start);
-    window.addEventListener("keydown", start);
-    return () => {
-      window.removeEventListener("pointerdown", start);
-      window.removeEventListener("keydown", start);
-    };
+      // Turning music back on is itself a user gesture and should start it now.
+      if (!previousMusicEnabled.current) start();
+
+      previousMusicEnabled.current = true;
+      return () => {
+        window.removeEventListener("pointerdown", start, true);
+        window.removeEventListener("keydown", start, true);
+      };
+    }
+
+    previousMusicEnabled.current = false;
+    return undefined;
   }, [musicEnabled]);
 }

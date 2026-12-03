@@ -4,6 +4,7 @@ import path from "node:path";
 import {
   IS_OFFLINE_MODE,
   loadPuzzlesAsync,
+  getPuzzlePacks,
   getPuzzlesForTier,
   TIERS,
   type PuzzleRaw,
@@ -73,7 +74,7 @@ describe("loadPuzzlesAsync", () => {
     expect(IS_OFFLINE_MODE).toBe(false);
   });
 
-  it("assigns contiguous global numbers to all 541 puzzles and filters tiers by par", async () => {
+  it("assigns contiguous global numbers to 541 puzzles and forms stable-sized packs", async () => {
     const raw = readRawPuzzles() as PuzzleRaw[];
     vi.stubGlobal(
       "fetch",
@@ -82,13 +83,21 @@ describe("loadPuzzlesAsync", () => {
 
     const loaded = await loadPuzzlesAsync(puzzleRepository);
 
-    const pars = loaded.map((puzzle) => puzzle.par);
+    const packs = getPuzzlePacks(loaded);
     expect(loaded).toHaveLength(541);
-    expect(pars).toEqual([...pars].sort((a, b) => a - b));
-    expect(loaded.map((puzzle) => puzzle.globalLevelNumber)).toEqual(
+    expect(packs.map((pack) => pack.levels.length)).toEqual([
+      50, 50, 49, 49, 49, 49, 49, 49, 49, 49, 49,
+    ]);
+    expect(packs.flatMap((pack) => pack.levels.map((puzzle) => puzzle.globalLevelNumber))).toEqual(
       Array.from({ length: 541 }, (_, index) => index + 1),
     );
-    expect(new Set(loaded.map((puzzle) => puzzle.sourceIndex)).size).toBe(541);
+    expect(new Set(packs.flatMap((pack) => pack.levels.map((puzzle) => puzzle.progressIdx))).size)
+      .toBe(541);
+    for (const pack of packs) {
+      const pars = pack.levels.map(({ puzzle }) => puzzle.par);
+      expect(new Set(pars).size).toBeGreaterThanOrEqual(3);
+      expect(Math.max(...pars) - Math.min(...pars)).toBeGreaterThanOrEqual(10);
+    }
 
     const firstTier = TIERS[0];
     if (!firstTier) throw new Error("Missing first tier");

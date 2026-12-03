@@ -54,6 +54,7 @@ export function useDailyGame({
   const spendCoins = (amount: number) => {
     const spent = rewards.spend(amount, storage);
     setCoins(blApi.rewards.getCoins(storage));
+    if (!spent) soundEngine.playInsufficientCoins();
     return spent;
   };
   const [result, setResult] = useState<{
@@ -94,6 +95,11 @@ export function useDailyGame({
           : null;
 
   const failed = failReason !== null;
+
+  useEffect(() => {
+    soundEngine.setGameplayActive(startedAt !== null && wonAt === null && !result && !failed);
+    return () => soundEngine.setGameplayActive(false);
+  }, [startedAt, wonAt, result, failed]);
 
   const reset = (cs: Car[]) => {
     hints.reset();
@@ -410,6 +416,7 @@ remoteScore,
     buy: (option: LifeOption): boolean => {
       if (!lifeOptions(failReason, { moves, bumps })[option]) return false;
       if (!spendCoins(LIFE_COST)) return false;
+      soundEngine.playPurchase();
       const next = applyLife(option, { moves, bumps });
       setMoves(next.moves);
       setBumps(next.bumps);

@@ -24,6 +24,25 @@ it("defaults dragging to ON and persists OFF across a cold device read", () => {
   storageService.resetCache();
   expect(result.current.dragEnabled).toBe(false);
 });
+it("persists separate music and effects volume settings", () => {
+  const { result } = renderHook(useSettings);
+  expect(result.current.musicVolume).toBe(1);
+  expect(result.current.sfxVolume).toBe(1);
+
+  act(() => {
+    result.current.setMusicVolume(0.35);
+    result.current.setSfxVolume(0.7);
+  });
+  expect(result.current.musicVolume).toBe(0.35);
+  expect(result.current.sfxVolume).toBe(0.7);
+  expect(localStorage.getItem("musicVolume")).toBe("0.35");
+  expect(localStorage.getItem("sfxVolume")).toBe("0.7");
+
+  storageService.resetCache();
+  const restored = renderHook(useSettings);
+  expect(restored.result.current.musicVolume).toBe(0.35);
+  expect(restored.result.current.sfxVolume).toBe(0.7);
+});
 it("defaults keyboard to ON and shares changes reactively without changing dragging", () => {
   const first = renderHook(useSettings);
   const second = renderHook(useSettings);

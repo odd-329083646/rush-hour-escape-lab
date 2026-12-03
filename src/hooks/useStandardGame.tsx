@@ -21,12 +21,9 @@ export function useStandardGame(level: Level) {
   const startedRef = useRef(false);
   const murderer = level === "murderer";
   const idxKey = `rush_hour_puzzle_index_${level}`;
-  const maxKey = `rush_hour_max_solved_sorted_${level}`;
-  const legacyMaxKey = `rush_hour_max_solved_${level}`;
 
   const [puzzles, setPuzzles] = useState([...blApi.constants.defaultPuzzles]);
   const [idx, setIdx] = useState(0);
-  const [maxSolved, setMaxSolved] = useState(-1);
   const puzzle = puzzles[idx] ?? puzzles[0] ?? { par: 0, cars: [] as Car[] };
   const {
     cars,
@@ -66,14 +63,20 @@ export function useStandardGame(level: Level) {
   const spendCoins = (amount: number) => {
     const spent = rewards.spend(amount, storage);
     setCoinsState(blApi.rewards.getCoins(storage));
+    if (!spent) soundEngine.playInsufficientCoins();
     return spent;
   };
   const boardRevealed = hints.peek;
   const boardCars = blApi.hints.peekBoardCars(initialCars, cars, hints.peek);
   const [murdererBoard, setMurdererBoard] = useState(false);
-  const [collapsedTiers, setCollapsedTiers] = useState<Record<string, boolean>>({});
+  const [collapsedPacks, setCollapsedPacks] = useState<Record<number, boolean>>({});
 
   const won = wonAt !== null;
+
+  useEffect(() => {
+    soundEngine.setGameplayActive(started && !won && !failed);
+    return () => soundEngine.setGameplayActive(false);
+  }, [started, won, failed]);
 
   useEffect(() => {
     if (!started) setMsg(t("msgStudy"));
@@ -86,8 +89,8 @@ export function useStandardGame(level: Level) {
 
   const progress = blApi.rewards.getSavedProgress(level, storage);
 
-  const toggleTier = (tierId: string) => {
-    setCollapsedTiers((prev) => ({ ...prev, [tierId]: !prev[tierId] }));
+  const togglePack = (packNumber: number) => {
+    setCollapsedPacks((prev) => ({ ...prev, [packNumber]: !prev[packNumber] }));
   };
 
   const formatTime = (secs: number) => {
@@ -127,37 +130,25 @@ export function useStandardGame(level: Level) {
   useEffect(() => {
     const basePuzzles = [...blApi.constants.defaultPuzzles];
     setPuzzles(basePuzzles);
-    const savedMaxRaw = storage.getItem(maxKey);
-    const legacyMax = Number.parseInt(storage.getItem(legacyMaxKey) ?? "", 10);
-    const savedMax = Number.parseInt(savedMaxRaw ?? "", 10);
-    const resolveMaxSolved = (catalogue: typeof basePuzzles, persistMigration = false) => {
-      if (Number.isFinite(savedMax)) {
-        return Math.max(-1, Math.min(savedMax, catalogue.length - 1));
-      }
-      if (!Number.isFinite(legacyMax)) return -1;
-      const migrated = catalogue.findIndex(
-        (item, index) => (item.sourceIndex ?? index) === legacyMax,
+    const firstUnsolvedIndex = (catalogue: typeof basePuzzles) => {
+      const savedProgress = blApi.rewards.getSavedProgress(level, storage);
+      const firstUnsolved = catalogue.findIndex(
+        (item, globalIdx) =>
+          (savedProgress[item.sourceIndex ?? globalIdx]?.stars ?? 0) === 0,
       );
-      if (persistMigration && migrated >= 0) storage.setItem(maxKey, String(migrated));
-      return migrated;
+      return firstUnsolved < 0 ? Math.max(0, catalogue.length - 1) : firstUnsolved;
     };
-
-    const baseMaxSolved = resolveMaxSolved(basePuzzles);
-    setMaxSolved(baseMaxSolved);
 
     let live = true;
     void blApi.game.loadPuzzles().then((loaded) => {
       if (live && !startedRef.current) {
-        const loadedMaxSolved = resolveMaxSolved(loaded, true);
         setPuzzles(loaded);
-        setMaxSolved(loadedMaxSolved);
-        loadPuzzle(Math.max(0, Math.min(loadedMaxSolved + 1, loaded.length - 1)), loaded);
+        loadPuzzle(firstUnsolvedIndex(loaded), loaded);
       }
     });
     setCoinsState(blApi.rewards.getCoins(storage));
 
-    const nextLevelIdx = Math.max(0, Math.min(baseMaxSolved + 1, basePuzzles.length - 1));
-    loadPuzzle(nextLevelIdx, basePuzzles);
+    loadPuzzle(firstUnsolvedIndex(basePuzzles), basePuzzles);
     return () => {
       live = false;
     };
@@ -197,10 +188,6 @@ export function useStandardGame(level: Level) {
     setCoinsState(blApi.rewards.getCoins(storage));
     setMsg(t("msgWon", { stars, coins: coinsEarned }));
 
-    if (idx > maxSolved) {
-      setMaxSolved(idx);
-      storage.setItem(maxKey, String(idx));
-    }
     return true;
   };
 
@@ -219,9 +206,48 @@ export function useStandardGame(level: Level) {
   };
 
   const jumpTo = (i: number) => {
+    const target = puzzles[i];
+    if (!target) return;
+    const puzzlePacks = blApi.game.getPuzzlePacks(puzzles);
+    const purchasedPackNumbers = blApi.rewards.getPurchasedPackNumbers(level, storage);
+    if (
+      !blApi.game.isPuzzlePackUnlocked(
+        target.packIndex ?? 0,
+        puzzlePacks,
+        blApi.rewards.getSavedProgress(level, storage),
+        purchasedPackNumbers,
+      )
+    ) {
+      return;
+    }
     storage.setItem(idxKey, String(i));
     loadPuzzle(i);
     setLevelsOpen(false);
+  };
+
+  const unlockPack = (packIndex: number): boolean => {
+    const puzzlePacks = blApi.game.getPuzzlePacks(puzzles);
+    const pack = puzzlePacks.find((item) => item.packIndex === packIndex);
+    if (!pack || packIndex <= 0) return false;
+
+    const purchasedPackNumbers = blApi.rewards.getPurchasedPackNumbers(level, storage);
+    const savedProgress = blApi.rewards.getSavedProgress(level, storage);
+    if (
+      blApi.game.isPuzzlePackUnlocked(
+        packIndex,
+        puzzlePacks,
+        savedProgress,
+        purchasedPackNumbers,
+      )
+    ) {
+      return true;
+    }
+
+    const unlocked = blApi.rewards.purchasePackUnlock(level, pack.packNumber, storage);
+    setCoinsState(blApi.rewards.getCoins(storage));
+    if (unlocked) soundEngine.playPackUnlock();
+    else soundEngine.playInsufficientCoins();
+    return unlocked;
   };
 
   const start = () => {
@@ -623,24 +649,27 @@ export function useStandardGame(level: Level) {
     }
   };
 
-  const tiers = blApi.constants.tiers.map((tier, tierIdx) => ({
-    tier,
-    tierIdx,
-    unlocked: blApi.game.isTierUnlocked(tierIdx, puzzles, progress),
-    solvedCount: blApi.game.getSolvesCountInTier(tier, puzzles, progress),
-    tierItems: blApi.game.getPuzzlesForTier(tier, puzzles),
-    remaining: Math.max(
-      0,
-      tier.requiredSolvesToNext -
-        (blApi.constants.tiers[tierIdx - 1]
-          ? blApi.game.getSolvesCountInTier(
-              blApi.constants.tiers[tierIdx - 1] ?? tier,
-              puzzles,
-              progress,
-            )
-          : 0),
-    ),
-  }));
+  const puzzlePacks = blApi.game.getPuzzlePacks(puzzles);
+  const purchasedPackNumbers = blApi.rewards.getPurchasedPackNumbers(level, storage);
+  const packs = puzzlePacks.map((pack) => {
+    const previousPack = puzzlePacks.find((item) => item.packIndex === pack.packIndex - 1);
+    const previousSolvedCount = previousPack
+      ? blApi.game.getSolvedCountInPuzzlePack(previousPack, progress)
+      : 0;
+    return {
+      ...pack,
+      unlocked: blApi.game.isPuzzlePackUnlocked(
+        pack.packIndex,
+        puzzlePacks,
+        progress,
+        purchasedPackNumbers,
+      ),
+      solvedCount: blApi.game.getSolvedCountInPuzzlePack(pack, progress),
+      remainingToUnlock: previousPack
+        ? previousPack.levels.length - previousSolvedCount
+        : 0,
+    };
+  });
   const openHints = () => {
     setCoinsState(blApi.rewards.getCoins(storage));
     hints.setOpen(true);
@@ -663,6 +692,7 @@ export function useStandardGame(level: Level) {
     buy: (option: LifeOption): boolean => {
       if (!lifeOptions(failReason, { moves, bumps: invisibleBumps })[option]) return false;
       if (!spendCoins(LIFE_COST)) return false;
+      soundEngine.playPurchase();
       const next = applyLife(option, { moves, bumps: invisibleBumps });
       setMoves(next.moves);
       setInvisibleBumps(next.bumps);
@@ -676,20 +706,17 @@ export function useStandardGame(level: Level) {
   return {
     life,
     openHints,
-    tiers,
+    packs,
     drawRandom,
     t,
     te,
     lang,
     murderer,
     idxKey,
-    maxKey,
     puzzles,
     setPuzzles,
     idx,
     setIdx,
-    maxSolved,
-    setMaxSolved,
     puzzle,
     cars,
     setCars,
@@ -740,17 +767,18 @@ export function useStandardGame(level: Level) {
     boardCars,
     murdererBoard,
     setMurdererBoard,
-    collapsedTiers,
-    setCollapsedTiers,
+    collapsedPacks,
+    setCollapsedPacks,
     won,
     elapsed,
     clock,
     progress,
-    toggleTier,
+    togglePack,
     formatTime,
     loadPuzzle,
     markWon,
     jumpTo,
+    unlockPack,
     start,
     flash,
     useHint,
