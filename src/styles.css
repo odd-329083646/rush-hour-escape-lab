@@ -540,10 +540,13 @@ body { isolation: isolate; }
 .pack-card-header { display: grid; min-width: 0; gap: .45rem; }
 .pack-heading { min-height: 2.8rem; gap: .75rem; padding-inline: .5rem; }
 .pack-card-progress { max-width: 58%; text-align: end; }
-.pack-unlock-action { display: grid; gap: .3rem; padding-inline: .5rem; }
-.pack-unlock-button { min-height: 2.6rem; justify-content: center; gap: .45rem; border: 1px solid color-mix(in oklch, var(--toy-yellow) 54%, var(--border)); background: color-mix(in oklch, var(--toy-yellow) 17%, var(--card)); color: var(--foreground); font-weight: 700; }
-.pack-unlock-button:hover { background: color-mix(in oklch, var(--toy-yellow) 28%, var(--card)); }
-.pack-unlock-error { color: var(--destructive); font-size: .75rem; line-height: 1.35; }
+.level-picker-header { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .6rem; }
+.level-picker-header[data-has-locked-pack="false"] { grid-template-columns: minmax(0, 1fr) auto; }
+.level-picker-title { min-width: 0; }
+.level-picker-unlock { display: grid; min-width: 0; gap: .25rem; }
+.level-picker-unlock-button { min-height: 2.6rem; justify-content: center; gap: .45rem; border: 1px solid color-mix(in oklch, var(--toy-yellow) 54%, var(--border)); background: color-mix(in oklch, var(--toy-yellow) 17%, var(--card)); color: var(--foreground); font-weight: 700; line-height: 1.2; white-space: normal; }
+.level-picker-unlock-button:hover { background: color-mix(in oklch, var(--toy-yellow) 28%, var(--card)); }
+.level-picker-unlock-error { color: var(--destructive); font-size: .75rem; line-height: 1.35; }
 .pack-level-grid { grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr)); gap: .6rem; }
 .audio-setting { display: grid; gap: .5rem; border: 1px solid var(--border); border-radius: .75rem; padding: .75rem; }
 .audio-volume-label { display: flex; align-items: center; justify-content: space-between; gap: .75rem; color: var(--muted-foreground); font-size: .8rem; }
@@ -551,6 +554,10 @@ body { isolation: isolate; }
 .audio-setting [role="slider"] { min-height: 1.75rem; cursor: pointer; }
 
 @media (max-width: 480px) {
+  .level-picker-header { grid-template-columns: minmax(0, 1fr) auto; }
+  .level-picker-unlock { grid-column: 1 / -1; }
+  .level-picker-close { grid-column: 2; grid-row: 1; }
+  .level-picker-unlock-button { width: 100%; }
   .pack-heading { align-items: flex-start; flex-direction: column; }
   .pack-card-progress { max-width: 100%; text-align: start; }
   .pack-level-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; }

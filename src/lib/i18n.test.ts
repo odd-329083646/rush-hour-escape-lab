@@ -8,6 +8,15 @@ afterEach(() => {
 });
 
 describe("text-only language switching", () => {
+  it("translates the next-pack action and its cost", () => {
+    expect(translate("he", "unlockNextPack", { cost: 100 })).toBe(
+      "פתח חבילה נוספת · 100 מטבעות",
+    );
+    expect(translate("en", "unlockNextPack", { cost: 100 })).toBe(
+      "Unlock another pack · 100 coins",
+    );
+  });
+
   it("selects and persists Hebrew without changing layout direction", () => {
     setLang("he");
     expect(getLang()).toBe("he");

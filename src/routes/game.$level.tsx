@@ -40,6 +40,7 @@ import { CoinsBadge } from "@/components/coins-badge";
 import { BoardWarning, GameArena } from "@/components/game-board";
 import { BOARD_RESET_COST, PACK_UNLOCK_COST } from "@/engine/rewardPolicy";
 import { soundEngine } from "@/audio/soundEngine";
+import { useI18n } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 
 export const Route = createFileRoute("/game/$level")({
@@ -69,6 +70,7 @@ const ARROW: Record<Move, string> = { up: "↑", down: "↓", left: "←", right
 
 function Game() {
   const { panelsVisible } = useSettings();
+  const { lang } = useI18n();
   const { level } = Route.useParams() as { level: Level };
   const {
     openHints,
@@ -135,6 +137,7 @@ function Game() {
 
   const nextPuzzle = puzzles[idx + 1];
   const currentPack = packs.find((pack) => pack.packIndex === (puzzle.packIndex ?? 0));
+  const firstLockedPack = packs.find((pack) => !pack.unlocked);
   const nextUnsolvedInCurrentPack = currentPack?.levels.find(
     ({ progressIdx }) => (progress[progressIdx]?.stars ?? 0) === 0,
   );
@@ -471,13 +474,43 @@ function Game() {
             className={`panel level-picker difficulty-${level} flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden p-0`}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-card px-4 py-3">
-              <h2 className="font-display text-xl font-bold">{t("chooseLevel")}</h2>
+            <div
+              className="level-picker-header sticky top-0 z-10 border-b bg-card px-4 py-3"
+              data-has-locked-pack={!!firstLockedPack}
+              dir={lang === "he" ? "rtl" : "ltr"}
+            >
+              <h2 className="level-picker-title font-display text-xl font-bold">
+                {t("chooseLevel")}
+              </h2>
+              {firstLockedPack && (
+                <div className="level-picker-unlock">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="level-picker-unlock-button"
+                    onClick={() => {
+                      if (unlockPack(firstLockedPack.packIndex)) setPackUnlockError(null);
+                      else setPackUnlockError(firstLockedPack.packIndex);
+                    }}
+                  >
+                    <Coins className="h-4 w-4 shrink-0" />
+                    {t("unlockNextPack", { cost: PACK_UNLOCK_COST })}
+                  </Button>
+                  {packUnlockError === firstLockedPack.packIndex && (
+                    <p className="level-picker-unlock-error" role="alert">
+                      {t("packUnlockInsufficient", {
+                        cost: PACK_UNLOCK_COST,
+                        have: coins,
+                      })}
+                    </p>
+                  )}
+                </div>
+              )}
               <Button
                 variant="ghost"
                 aria-label={t("close")}
                 onClick={() => setLevelsOpen(false)}
-                className="chip"
+                className="level-picker-close chip"
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -486,7 +519,6 @@ function Game() {
             <div className="flex flex-1 flex-col gap-4 overflow-auto p-4">
               {packs.map((pack) => {
                 const isCollapsed = !!collapsedPacks[pack.packNumber];
-                const hasUnlockError = packUnlockError === pack.packIndex;
 
                 return (
                   <div
@@ -522,30 +554,6 @@ function Game() {
                             : t("packLocked", { n: pack.remainingToUnlock })}
                         </span>
                       </Button>
-                      {!pack.unlocked && (
-                        <div className="pack-unlock-action">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            className="pack-unlock-button"
-                            onClick={() => {
-                              if (unlockPack(pack.packIndex)) setPackUnlockError(null);
-                              else setPackUnlockError(pack.packIndex);
-                            }}
-                          >
-                            <Coins className="h-4 w-4 shrink-0" />
-                            {t("packUnlock", { cost: PACK_UNLOCK_COST })}
-                          </Button>
-                          {hasUnlockError && (
-                            <p className="pack-unlock-error" role="alert">
-                              {t("packUnlockInsufficient", {
-                                cost: PACK_UNLOCK_COST,
-                                have: coins,
-                              })}
-                            </p>
-                          )}
-                        </div>
-                      )}
                     </div>
 
                     {!isCollapsed && (
