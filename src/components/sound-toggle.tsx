@@ -77,36 +77,29 @@ export function AudioSwitches() {
   );
 }
 
-/** Quick toggles: one icon button per audio channel. */
-export function AudioToggles() {
+/** Unified quick control; channel-specific preferences remain in Settings. */
+export function AudioToggle() {
   const { t } = useI18n();
   const { musicEnabled, sfxEnabled, setMusicEnabled, setSfxEnabled } = useSettings();
+  const anyAudioEnabled = musicEnabled || sfxEnabled;
+  const allAudioEnabled = musicEnabled && sfxEnabled;
+  const pressed: boolean | "mixed" = allAudioEnabled ? true : anyAudioEnabled ? "mixed" : false;
   return (
-    <>
-      <Button
-        type="button"
-        variant="ghost"
-        className="sound-toggle chip shrink-0 px-2"
-        onClick={() => setMusicEnabled(!musicEnabled)}
-        aria-label={t("backgroundMusic")}
-        aria-pressed={musicEnabled}
-        title={t("backgroundMusic")}
-        data-channel="music"
-      >
-        <Music aria-hidden="true" />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        className="sound-toggle chip shrink-0 px-2"
-        onClick={() => setSfxEnabled(!sfxEnabled)}
-        aria-label={t("soundEffects")}
-        aria-pressed={sfxEnabled}
-        title={t("soundEffects")}
-        data-channel="sfx"
-      >
-        {sfxEnabled ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
-      </Button>
-    </>
+    <Button
+      type="button"
+      variant="ghost"
+      className="sound-toggle chip shrink-0 px-2"
+      onClick={() => {
+        const enabled = !anyAudioEnabled;
+        setMusicEnabled(enabled);
+        setSfxEnabled(enabled);
+      }}
+      aria-label={t("audioToggle")}
+      aria-pressed={pressed}
+      title={t("audioToggle")}
+      data-audio-state={allAudioEnabled ? "on" : anyAudioEnabled ? "mixed" : "off"}
+    >
+      {anyAudioEnabled ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
+    </Button>
   );
 }

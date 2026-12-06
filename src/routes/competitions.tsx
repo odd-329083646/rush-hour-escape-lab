@@ -1,7 +1,17 @@
 import { useCompetitions } from "@/hooks/useCompetitions";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
-import { Coins, Copy, Home, LoaderCircle, Shuffle, Trophy, Users, Wifi } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  CircleHelp,
+  Coins,
+  Copy,
+  Home,
+  LoaderCircle,
+  Shuffle,
+  Trophy,
+  Users,
+  Wifi,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SettingsButton } from "@/components/settings-dialog";
@@ -9,7 +19,7 @@ import { TournamentBoard } from "@/components/tournament-board";
 import { flag } from "@/lib/profile";
 import { fmtTime } from "@/lib/daily-scores";
 import { formatRoomCode, normalizeRoomCode } from "@/lib/tournament";
-import { toast } from "sonner";
+import { notificationToast as toast } from "@/lib/notificationToast";
 import { CoinsBadge } from "@/components/coins-badge";
 import { VictoryOverlay } from "@/components/victory-overlay";
 import { PlayerAvatar } from "@/components/player-avatar";
@@ -85,6 +95,7 @@ function Competitions() {
   const navigate = useNavigate();
   const { room } = Route.useSearch();
   const joinedRoom = useRef<string | undefined>(undefined);
+  const [raceInfoOpen, setRaceInfoOpen] = useState(false);
   useEffect(() => {
     if (!room || !ready || busy || joinedRoom.current === room) return;
     joinedRoom.current = room;
@@ -163,7 +174,7 @@ function Competitions() {
           <Button
             variant="ghost"
             size="icon"
-            className="chip"
+            className="chip role-back"
             aria-label={t("raceForfeit")}
             title={t("raceForfeit")}
             onClick={() => setForfeitOpen(true)}
@@ -174,7 +185,7 @@ function Competitions() {
           <Button
             variant="ghost"
             size="icon"
-            className="chip"
+            className="chip role-back"
             aria-label={t("raceCancel")}
             onClick={() => {
               void action("cancel");
@@ -183,7 +194,7 @@ function Competitions() {
             <Home className="h-4 w-4" />
           </Button>
         ) : (
-          <Button asChild variant="ghost" size="icon" className="chip">
+          <Button asChild variant="ghost" size="icon" className="chip role-home">
             <Link to="/" aria-label={t("backMenu")}>
               <Home className="h-4 w-4" />
             </Link>
@@ -255,7 +266,7 @@ function Competitions() {
             />
           )}
           {phase !== "vs" && countdown >= 0 && serverNow < start + 700 && (
-            <div className="fixed inset-0 z-40 grid place-items-center bg-background/80 backdrop-blur-sm">
+            <div className="modal-backdrop fixed inset-0 z-40 grid place-items-center">
               <span className="font-display text-6xl font-bold text-primary">
                 {countdown > 0 ? countdown : t("raceGo")}
               </span>
@@ -263,46 +274,63 @@ function Competitions() {
           )}
         </>
       ) : !match ? (
-        <section className="race-lobby mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-6">
-          <div className="race-lobby-emblem">
-            <PlayerAvatar avatarId={profile.avatarId} className="race-lobby-avatar" />
-            <Trophy className="h-10 w-10 text-toy-yellow" />
-          </div>
-          <div className="race-lobby-info">
-            <p dir="auto" className="text-center font-display text-xl">
-              {t("raceDescription")}
-            </p>
-            <div className="flex flex-wrap justify-center gap-2 text-sm">
-              <span dir="auto" className="race-lobby-pill">
-                <Coins className="h-4 w-4" />
-                {t("raceEntry")}
-              </span>
-              <span dir="auto" className="race-lobby-pill race-lobby-pill-prize">
-                <Trophy className="h-4 w-4" />
-                {t("racePrize")}
-              </span>
+        <section className="race-lobby profile-glass mx-auto my-auto flex w-full max-w-3xl flex-none flex-col justify-center">
+          <div className="race-lobby-intro">
+            <div className="race-lobby-copy">
+              <div className="race-lobby-summary">
+                <p dir="auto" className="font-display text-lg font-semibold">
+                  {t("raceDescription")}
+                </p>
+                <div className="flex flex-wrap gap-2 text-sm">
+                  <span dir="auto" className="race-lobby-pill">
+                    <Coins className="h-4 w-4" />
+                    {t("raceEntry")}
+                  </span>
+                  <span dir="auto" className="race-lobby-pill race-lobby-pill-prize">
+                    <Trophy className="h-4 w-4" />
+                    {t("racePrize")}
+                  </span>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                className="race-info-button"
+                dir="auto"
+                aria-haspopup="dialog"
+                aria-expanded={raceInfoOpen}
+                onClick={() => setRaceInfoOpen(true)}
+              >
+                <CircleHelp className="h-4 w-4" />
+                {t("raceInfo")}
+              </Button>
             </div>
           </div>
-          <div className="grid w-full gap-3">
+          <div className="race-lobby-actions">
             <Button
-              className="execute h-auto py-4"
+              className="race-action race-action-primary h-auto"
+              dir="auto"
               disabled={!ready || busy}
               onClick={() => begin("random")}
             >
-              <Shuffle className="h-5 w-5" />
-              {t("raceRandom")}
+              <Shuffle className="race-action-icon h-5 w-5" />
+              <span className="race-action-copy" dir="auto">
+                <strong>{t("raceRandom")}</strong>
+                <small>{t("raceRandomDetail")}</small>
+              </span>
             </Button>
-            <div className="grid gap-3">
-              <Button
-                variant="outline"
-                className="h-auto whitespace-normal py-4"
-                disabled={!ready || busy}
-                onClick={() => setFriendOpen(true)}
-              >
-                <Users className="h-4 w-4 shrink-0" />
-                {t("raceFriend")}
-              </Button>
-            </div>
+            <Button
+              variant="outline"
+              className="race-action race-action-friend h-auto"
+              dir="auto"
+              disabled={!ready || busy}
+              onClick={() => setFriendOpen(true)}
+            >
+              <Users className="race-action-icon h-5 w-5" />
+              <span className="race-action-copy" dir="auto">
+                <strong>{t("raceFriend")}</strong>
+                <small>{t("raceFriendDetail")}</small>
+              </span>
+            </Button>
           </div>
           {!ready && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -460,6 +488,18 @@ function Competitions() {
               {t("close")}
             </Button>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={raceInfoOpen} onOpenChange={setRaceInfoOpen}>
+        <DialogContent className="race-rules-dialog" dir="auto">
+          <DialogTitle className="font-display text-xl">{t("raceInfoTitle")}</DialogTitle>
+          <DialogDescription>{t("raceInfoLead")}</DialogDescription>
+          <ul className="race-rules-list">
+            <li>{t("raceInfoRounds")}</li>
+            <li>{t("raceInfoCoins")}</li>
+            <li>{t("raceInfoRefunds")}</li>
+          </ul>
         </DialogContent>
       </Dialog>
 

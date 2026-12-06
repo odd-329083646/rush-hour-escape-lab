@@ -12,7 +12,7 @@ export function CoinsBadge({ className = "" }: CoinsBadgeProps) {
 
   return (
     <div
-      className={`chip coins-badge font-display flex items-center gap-1.5 px-2.5 py-1 shrink-0 ${className}`}
+      className={`chip coins-badge role-coins font-display flex items-center gap-1.5 px-2.5 py-1 shrink-0 ${className}`}
       title={t("coins")}
     >
       <Coins className="h-4 w-4 shrink-0" />

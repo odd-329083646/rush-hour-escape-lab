@@ -4,7 +4,7 @@ import { duelInvitations, registerTournamentGuest } from "@/lib/tournament.funct
 import { subscribeDuelInvitations } from "@/services/supabaseService";
 import { blApi } from "@/engine/blApi";
 import type { GuestCredential } from "@/engine/tournament";
-import { toast } from "sonner";
+import { notificationToast as toast } from "@/lib/notificationToast";
 import { getLang, translate } from "@/lib/i18n";
 import type { DuelInbox, DuelSendResult } from "@/engine/duelInvitations";
 

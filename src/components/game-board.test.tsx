@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { GameBoard } from "./game-board";
+import { ControlPanel, GameBoard } from "./game-board";
 
 afterEach(cleanup);
 
@@ -13,4 +13,22 @@ it("announces an active board warning and removes it when the warning clears", (
 
   rerender(<GameBoard cars={[]} warn={null} />);
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("shows Easy controls without a separate start-solving button", () => {
+  render(
+    <ControlPanel
+      t={(key) => key}
+      started={false}
+      showStartControl={false}
+      move={null}
+      onMoveChange={() => {}}
+      steps={1}
+      onStepsChange={() => {}}
+    />,
+  );
+
+  expect(screen.queryByText("startSolving")).not.toBeInTheDocument();
+  expect(screen.getByText("direction")).toBeInTheDocument();
+  expect(screen.getByText("steps")).toBeInTheDocument();
 });

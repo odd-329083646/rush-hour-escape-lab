@@ -106,7 +106,7 @@ export function DailyGame({
   return (
     <main className="lot-bg flex h-dvh flex-col gap-2 overflow-hidden px-2 py-2 sm:px-4">
       <header className="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-2">
-        <Button asChild variant="ghost" className="chip px-2 sm:px-3.5">
+        <Button asChild variant="ghost" className="chip role-home px-2 sm:px-3.5">
           <Link to="/" aria-label={t("backHome")}>
             <Home className="h-4 w-4" />
             <span className="hidden sm:inline">{t("backHome")}</span>
@@ -121,7 +121,7 @@ export function DailyGame({
 
           <Button
             variant="ghost"
-            className="chip px-2 sm:px-3.5"
+            className="chip role-calendar px-2 sm:px-3.5"
             onClick={() => setCalOpen(true)}
             aria-label={t("calendar")}
           >
@@ -130,7 +130,7 @@ export function DailyGame({
           </Button>
           <Button
             variant="ghost"
-            className="chip px-2 sm:px-3.5"
+            className="chip role-reset px-2 sm:px-3.5"
             onClick={requestReset}
             aria-label={t("reset")}
           >
@@ -272,10 +272,14 @@ export function DailyGame({
               >
                 <RotateCcw className="h-4 w-4" />
               </Button>
-              <Button variant="ghost" className="chip" onClick={() => setCalOpen(true)}>
+              <Button
+                variant="ghost"
+                className="chip role-calendar"
+                onClick={() => setCalOpen(true)}
+              >
                 <CalendarDays className="h-4 w-4" /> {t("calendar")}
               </Button>
-              <Button asChild variant="secondary" className="victory-home">
+              <Button asChild variant="secondary" className="victory-home role-home">
                 <Link to="/">
                   <Home className="h-4 w-4" /> {t("home")}
                 </Link>
@@ -308,8 +312,9 @@ export function DailyGame({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogCancel className="role-reset-cancel">{t("cancel")}</AlertDialogCancel>
             <AlertDialogAction
+              className="role-reset-confirm"
               onClick={(event) => {
                 if (!spendCoins(BOARD_RESET_COST)) {
                   event.preventDefault();

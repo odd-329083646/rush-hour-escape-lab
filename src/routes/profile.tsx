@@ -65,7 +65,7 @@ function ProfileScreen() {
   return (
     <main className="profile-page lot-bg flex flex-col gap-4 p-4 sm:p-6" dir="ltr">
       <header className="mx-auto flex w-full max-w-4xl shrink-0 items-center justify-between gap-3">
-        <Button asChild variant="ghost" className="chip">
+        <Button asChild variant="ghost" className="chip role-back">
           <Link to="/">
             <ArrowLeft className="h-4 w-4" />
             {t("back")}

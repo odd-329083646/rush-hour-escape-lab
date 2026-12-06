@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { getProfile, saveProfile, levelBests, validateUsername } from "@/engine/profile";
-import { toast } from "sonner";
+import { notificationToast as toast } from "@/lib/notificationToast";
 import { LEVELS, type Level } from "@/engine/game";
 import { tournamentStats } from "@/engine/tournament-device";
 export function usePlayerSettings() {

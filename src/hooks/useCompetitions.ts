@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useTournament } from "@/hooks/use-tournament";
 import { blApi } from "@/engine/blApi";
-import { toast } from "sonner";
+import { notificationToast as toast } from "@/lib/notificationToast";
 import { useProfile } from "@/hooks/useProfile";
 import { useDuelInvitations } from "@/hooks/useDuelInvitations";
 

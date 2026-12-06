@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { RotateCcw, Star, X } from "lucide-react";
 import { LifeOfferDialog, type LifeOffer } from "@/components/life-offer";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
+import { soundEngine } from "@/audio/soundEngine";
 
 export type FailReason = "bumps" | "moves" | "plan" | null;
 
@@ -65,7 +66,7 @@ export function VictoryOverlay({
   confetti?: boolean;
 }) {
   const content = (
-    <div className="victory-overlay">
+    <div className="victory-overlay modal-backdrop">
       {confetti && <Confetti />}
       <div className="victory-sparkles" aria-hidden="true">
         {Array.from({ length: 16 }, (_, index) => (
@@ -95,9 +96,15 @@ export function FailureOverlay({
 }) {
   const { t } = useI18n();
   const [dismissedReason, setDismissedReason] = useState<FailReason>(null);
+  const lastFailureReason = useRef<FailReason>(null);
 
   useEffect(() => {
     if (!reason) setDismissedReason(null);
+  }, [reason]);
+
+  useEffect(() => {
+    if (reason && reason !== lastFailureReason.current) soundEngine.playFailure();
+    lastFailureReason.current = reason;
   }, [reason]);
 
   if (!reason) return null;

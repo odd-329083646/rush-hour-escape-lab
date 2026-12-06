@@ -40,7 +40,6 @@ import { CoinsBadge } from "@/components/coins-badge";
 import { BoardWarning, GameArena } from "@/components/game-board";
 import { BOARD_RESET_COST, PACK_UNLOCK_COST } from "@/engine/rewardPolicy";
 import { soundEngine } from "@/audio/soundEngine";
-import { useI18n } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 
 export const Route = createFileRoute("/game/$level")({
@@ -70,13 +69,13 @@ const ARROW: Record<Move, string> = { up: "↑", down: "↓", left: "←", right
 
 function Game() {
   const { panelsVisible } = useSettings();
-  const { lang } = useI18n();
   const { level } = Route.useParams() as { level: Level };
   const {
     openHints,
     packs,
     drawRandom,
     t,
+    lang,
     murderer,
     idx,
     puzzle,
@@ -112,6 +111,8 @@ function Game() {
     murdererBoard,
     setMurdererBoard,
     collapsedPacks,
+    noticeOpen,
+    dismissNotice,
     won,
     wonAt,
     clock,
@@ -135,6 +136,18 @@ function Game() {
     handlePointerUp,
   } = useStandardGame(level);
 
+  const showStartPrompt = !started && level !== "easy" && !noticeOpen;
+  const warnText = typeof warn === "string" ? warn : warn?.text;
+  const startWarningAction =
+    showStartPrompt && warnText === t("needStart") ? (
+      <Button
+        type="button"
+        className="game-start-warning-button execute"
+        onClick={start}
+      >
+        {t("startSolving")}
+      </Button>
+    ) : undefined;
   const nextPuzzle = puzzles[idx + 1];
   const currentPack = packs.find((pack) => pack.packIndex === (puzzle.packIndex ?? 0));
   const firstLockedPack = packs.find((pack) => !pack.unlocked);
@@ -206,7 +219,12 @@ function Game() {
 
       <header className="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-2 overflow-x-auto">
         <div className="flex shrink-0 items-center gap-2">
-          <Button asChild variant="ghost" className="chip px-2 sm:px-2.5" disabled={simulating}>
+          <Button
+            asChild
+            variant="ghost"
+            className="chip role-home px-2 sm:px-2.5"
+            disabled={simulating}
+          >
             <Link to="/" aria-label={t("backHome")} title={t("backHome")}>
               <Home className="h-4 w-4" />
             </Link>
@@ -216,7 +234,7 @@ function Game() {
             onClick={() => window.history.back()}
             aria-label={t("back")}
             title={t("back")}
-            className="chip gap-1.5 px-2 sm:px-3.5"
+            className="chip role-back gap-1.5 px-2 sm:px-3.5"
             disabled={simulating}
           >
             <ArrowRight className="h-4 w-4" />
@@ -241,7 +259,7 @@ function Game() {
             onClick={() => setLevelsOpen(true)}
             aria-label={t("chooseLevel")}
             title={t("chooseLevel")}
-            className="chip px-2 sm:px-3.5"
+            className="chip role-levels px-2 sm:px-3.5"
             disabled={simulating}
           >
             <Layers className="h-4 w-4" />
@@ -252,7 +270,7 @@ function Game() {
             onClick={requestReset}
             aria-label={t("reset")}
             title={t("reset")}
-            className="chip px-2 sm:px-3.5"
+            className="chip role-reset px-2 sm:px-3.5"
             disabled={simulating}
           >
             <RotateCcw className="h-4 w-4" />
@@ -275,19 +293,56 @@ function Game() {
 
       <GameArena
         t={t}
+        overlay={
+          noticeOpen ? (
+            <div
+              className="game-notice-overlay modal-backdrop"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="pre-game-notice-title"
+            >
+              <section
+                className="game-notice-card panel"
+                dir={lang === "he" ? "rtl" : "ltr"}
+              >
+                <h2 id="pre-game-notice-title" className="panel-title">
+                  {t("preGameNoticeTitle")}
+                </h2>
+                <ul className="game-notice-conditions">
+                  <li>
+                    <Star className="h-4 w-4 shrink-0 fill-yellow-400 text-yellow-400" />
+                    <span>{t("threeStarParCondition", { par: puzzle.par })}</span>
+                  </li>
+                  <li>
+                    <Star className="h-4 w-4 shrink-0 fill-yellow-400 text-yellow-400" />
+                    <span>{t("threeStarCollisionCondition")}</span>
+                  </li>
+                </ul>
+                <Button className="execute" onClick={dismissNotice}>
+                  {t("startPlaying")}
+                </Button>
+              </section>
+            </div>
+          ) : undefined
+        }
         plannedMovesLayout={murderer && started && !showBoard}
-        showQuickActions={!won && started && !simulating}
-        showControlsPanel={!won && !simulating && (!started || panelsVisible || (murderer && started))}
+        showQuickActions={!won && !simulating && (started || level === "easy")}
+        showControlsPanel={
+          !won &&
+          !simulating &&
+          ((!started && level !== "easy") || panelsVisible || (murderer && started))
+        }
         showCarsPanel={!won && !simulating && (panelsVisible || (murderer && started))}
         controls={{
           started,
+          showStartControl: level !== "easy",
           onStart: start,
           move,
           onMoveChange: setMove,
           steps,
           onStepsChange: setSteps,
           controlsDisabled: simulating,
-          showHint: !won && started && !simulating,
+          showHint: !won && !simulating && (started || level === "easy"),
           hintDisabled: simulating || won || failed || hints.peek,
           onHintClick: openHints,
           executeLabel: murderer ? t("addMove") : t("execute"),
@@ -320,6 +375,7 @@ function Game() {
           revealed: boardRevealed,
           won,
           warn,
+          warnAction: startWarningAction,
           drag,
           getCarLabel: (c, isHidden) => (isHidden ? t("hiddenCar") : c.name),
           onPointerDown: handlePointerDown,
@@ -343,7 +399,7 @@ function Game() {
               data-has-moves={plan.length > 0 ? "true" : "false"}
               className="planned-moves-panel panel relative flex min-h-0 w-full flex-1 flex-col gap-2 self-start max-h-[var(--board)]"
             >
-              <BoardWarning warn={warn} />
+              <BoardWarning warn={warn} action={startWarningAction} />
               <h2 className="panel-title mb-0">{t("plannedMoves")}</h2>
               {plan.length === 0 ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">{t("planEmpty")}</p>
@@ -455,7 +511,7 @@ function Game() {
             >
               {t(isLast ? "playAgain" : "nextLevel")}
             </Button>
-            <Button asChild variant="secondary" className="victory-home">
+            <Button asChild variant="secondary" className="victory-home role-home">
               <Link to="/">
                 <Home />
                 {t("home")}
@@ -467,7 +523,7 @@ function Game() {
 
       {levelsOpen && (
         <div
-          className="toy-dialog-overlay fixed inset-0 z-50 flex items-center justify-center p-4"
+          className="toy-dialog-overlay modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
           onClick={() => setLevelsOpen(false)}
         >
           <div
@@ -631,8 +687,9 @@ function Game() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogCancel className="role-reset-cancel">{t("cancel")}</AlertDialogCancel>
             <AlertDialogAction
+              className="role-reset-confirm"
               onClick={(event) => {
                 if (!spendCoins(BOARD_RESET_COST)) {
                   event.preventDefault();

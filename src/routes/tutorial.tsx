@@ -36,7 +36,7 @@ export function Tutorial() {
   return (
     <main className="tutorial lot-bg flex h-dvh flex-col items-center gap-3 overflow-hidden px-3 py-3">
       <header className="flex w-full max-w-3xl items-center justify-between gap-2">
-        <Button asChild variant="ghost" className="chip px-3">
+        <Button asChild variant="ghost" className="chip role-home px-3">
           <Link to="/" aria-label={t("backMenu")}>
             <Home className="h-4 w-4" />
             <span className="hidden sm:inline">{t("menu")}</span>

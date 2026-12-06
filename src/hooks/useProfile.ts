@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
+import { notificationToast as toast } from "@/lib/notificationToast";
 import { AVATARS, DEFAULT_AVATAR_ID } from "@/config/avatars";
 import { validateUsername, type Profile } from "@/engine/profile";
 import { blApi } from "@/engine/blApi";

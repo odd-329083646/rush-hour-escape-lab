@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Swords } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -5,12 +6,21 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { useDuelInvitations } from "@/hooks/useDuelInvitations";
 import { useI18n } from "@/lib/i18n";
 import { formatRoomCode } from "@/engine/tournament";
+import { soundEngine } from "@/audio/soundEngine";
 
 export function DuelInvitationNotification() {
   const { inbox, dismiss, accept } = useDuelInvitations();
   const { t } = useI18n();
   const navigate = useNavigate();
   const invitation = inbox.invitations[0];
+  const invitationId = invitation?.id;
+  const playedInvitationIds = useRef(new Set<string>());
+  useEffect(() => {
+    if (!invitationId || playedInvitationIds.current.has(invitationId)) return;
+    playedInvitationIds.current.add(invitationId);
+    soundEngine.playNotification();
+  }, [invitationId]);
+
   return (
     <Dialog
       open={Boolean(invitation)}

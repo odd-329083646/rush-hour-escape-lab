@@ -7,6 +7,7 @@ import { useI18n, type TKey } from "@/lib/i18n";
 import { blApi } from "@/engine/blApi";
 import type { HintType } from "@/engine/hints";
 import type { Car, Level, Move } from "@/engine/game";
+import { soundEngine } from "@/audio/soundEngine";
 
 type PlannedMove = { id: string; move: Move; steps: number };
 
@@ -45,6 +46,12 @@ export function HintSelection({
       setAnalyzing(false);
     }
   }, [open]);
+  const showHintMessage = (message: string) => {
+    if (message === t("noHint") || message === t("hintNoHidden")) {
+      soundEngine.playNotification();
+    }
+    toast(message);
+  };
   const use = (type: HintType, id?: string) => {
     const response = onUse(type, id);
     if (response instanceof Promise) {
@@ -52,18 +59,18 @@ export function HintSelection({
       void response
         .then((nextMessage) => {
           setAnalyzing(false);
-          if (nextMessage) toast(nextMessage);
+          if (nextMessage) showHintMessage(nextMessage);
           onOpenChange(false);
         })
         .catch(() => {
           setAnalyzing(false);
-          toast(t("noHint"));
+          showHintMessage(t("noHint"));
           onOpenChange(false);
         });
       return;
     }
     if (response) {
-      toast(response);
+      showHintMessage(response);
       if (type === "reveal") setSelecting(false);
     }
     onOpenChange(false);
@@ -118,7 +125,7 @@ export function HintSelection({
                   if (type === "reveal") {
                     if (hidden.size === 0) {
                       setSelecting(false);
-                      toast(t("hintNoHidden"));
+                      showHintMessage(t("hintNoHidden"));
                       onOpenChange(false);
                     } else {
                       setSelecting(true);

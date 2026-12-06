@@ -27,7 +27,7 @@ export function SettingsButton({ className = "" }: { className?: string }) {
         onClick={() => setOpen(true)}
         aria-label={t("settings")}
         title={t("settings")}
-        className={`chip shrink-0 px-2 ${className}`}
+        className={`chip role-settings shrink-0 px-2 ${className}`}
       >
         <Settings className="h-4 w-4" />
       </Button>
@@ -48,7 +48,7 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
   } = useSettings();
   return (
     <div
-      className="fixed inset-0 z-[60] grid place-items-center bg-background/80 p-3 backdrop-blur"
+      className="modal-backdrop fixed inset-0 z-[60] grid place-items-center p-3"
       onClick={onClose}
     >
       <div
@@ -80,7 +80,7 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
         </Button>
         <section className="flex flex-col gap-3">
           <h3 className="panel-title mb-0">{t("language")}</h3>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="settings-language-grid grid grid-cols-2 gap-2">
             {(["en", "he"] as const).map((language) => (
               <Button
                 key={language}

@@ -32,7 +32,7 @@ function Play() {
   return (
     <main className="mode-screen lot-bg flex h-dvh flex-col items-center justify-center gap-5 overflow-hidden px-5 py-5">
       <header className="mode-tools grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-        <Button asChild variant="ghost" className="chip px-3">
+        <Button asChild variant="ghost" className="chip role-back px-3">
           <Link to="/" aria-label={t("backMenu")} title={t("backMenu")}>
             <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
             <span>{t("menu")}</span>

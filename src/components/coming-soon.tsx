@@ -17,7 +17,7 @@ export function ComingSoon({ Icon, title, blurb, bullets, note }: Props) {
   return (
     <main className="lot-bg flex min-h-dvh flex-col items-center justify-center gap-6 px-5 py-10">
       <header className="flex w-full max-w-lg items-center justify-between">
-        <Button asChild variant="ghost" className="chip px-3">
+        <Button asChild variant="ghost" className="chip role-home px-3">
           <Link to="/" aria-label={t("backMenu")} title={t("backMenu")}>
             <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
             <span>{t("menu")}</span>
@@ -55,7 +55,7 @@ export function ComingSoon({ Icon, title, blurb, bullets, note }: Props) {
           <Button asChild className="execute">
             <Link to="/play">{t("playRegular")}</Link>
           </Button>
-          <Button asChild variant="ghost" className="chip justify-center">
+          <Button asChild variant="ghost" className="chip role-home justify-center">
             <Link to="/">{t("backMenu")}</Link>
           </Button>
         </div>

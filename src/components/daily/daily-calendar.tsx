@@ -25,11 +25,11 @@ export function DailyCalendar({
 
   const modal = (
     <div
-      className="fixed inset-0 z-[70] grid place-items-center bg-background/80 p-3 backdrop-blur"
+      className="modal-backdrop fixed inset-0 z-[70] grid place-items-center p-3"
       onClick={onClose}
     >
       <div
-        className="panel w-full max-w-md"
+        className="panel max-h-[90dvh] w-full max-w-md overflow-auto"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-label={t("calendar")}
@@ -38,6 +38,7 @@ export function DailyCalendar({
           <Button
             variant="ghost"
             size="icon"
+            className="role-calendar"
             onClick={() => shift(-1)}
             disabled={key(1) <= FIRST}
             aria-label={t("prevMonth")}
@@ -54,13 +55,20 @@ export function DailyCalendar({
             <Button
               variant="ghost"
               size="icon"
+              className="role-calendar"
               onClick={() => shift(1)}
               disabled={key(days) >= today}
               aria-label={t("nextMonth")}
             >
               <ChevronRight className="rtl:rotate-180" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={onClose} aria-label={t("close")}>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="role-back"
+              onClick={onClose}
+              aria-label={t("close")}
+            >
               <X />
             </Button>
           </div>

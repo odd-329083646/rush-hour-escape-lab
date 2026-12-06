@@ -31,6 +31,7 @@ export interface GameBoardProps {
   won?: boolean | undefined;
   disabled?: boolean | undefined;
   warn?: { key?: number | string | undefined; text: string } | string | null | undefined;
+  warnAction?: ReactNode | undefined;
   drag?: { id: string; offset: number } | null | undefined;
   getCarLabel?: ((car: Car, isHidden: boolean) => string) | undefined;
   onCarClick?: ((car: Car) => void) | undefined;
@@ -41,7 +42,13 @@ export interface GameBoardProps {
   children?: ReactNode;
 }
 
-export function BoardWarning({ warn }: { warn: GameBoardProps["warn"] }) {
+export function BoardWarning({
+  warn,
+  action,
+}: {
+  warn: GameBoardProps["warn"];
+  action?: ReactNode | undefined;
+}) {
   const warnText = typeof warn === "string" ? warn : warn?.text;
   const warnKey = typeof warn === "object" && warn !== null ? warn.key : undefined;
 
@@ -51,12 +58,14 @@ export function BoardWarning({ warn }: { warn: GameBoardProps["warn"] }) {
     <div
       key={warnKey ?? warnText}
       className="warn"
+      data-has-action={action ? "true" : undefined}
       role="alert"
       aria-live="assertive"
       aria-atomic="true"
     >
       <TriangleAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
       <span>{warnText}</span>
+      {action}
     </div>
   );
 }
@@ -69,6 +78,7 @@ export function GameBoard({
   won = false,
   disabled = false,
   warn,
+  warnAction,
   drag,
   getCarLabel,
   onCarClick,
@@ -82,7 +92,7 @@ export function GameBoard({
 
   return (
     <div className="board">
-      <BoardWarning warn={warn} />
+      <BoardWarning warn={warn} action={warnAction} />
 
       {Array.from({ length: 36 }).map((_, i) => (
         <div
@@ -152,6 +162,7 @@ export interface ControlPanelProps {
   frameless?: boolean | undefined;
   started?: boolean | undefined;
   startLabel?: string | undefined;
+  showStartControl?: boolean | undefined;
   startDisabled?: boolean | undefined;
   onStart?: (() => void) | undefined;
   move: Move | null;
@@ -175,6 +186,7 @@ export function ControlPanel({
   frameless = false,
   started = true,
   startLabel,
+  showStartControl = true,
   startDisabled = false,
   onStart,
   move,
@@ -194,7 +206,7 @@ export function ControlPanel({
 }: ControlPanelProps) {
   return (
     <aside className={`${frameless ? "game-quick-actions" : "panel"} flex flex-col gap-2`} style={{ gridArea: "ctrl" }}>
-      {!started ? (
+      {!started && showStartControl ? (
         <Button
           disabled={startDisabled}
           onClick={onStart}
@@ -230,7 +242,7 @@ export function ControlPanel({
                   disabled={hintDisabled}
                   title={t("hintMenu")}
                   aria-label={t("hintMenu")}
-                  className="ctrl col-start-2 row-start-2 flex flex-col items-center justify-center gap-0.5 border-amber-500/40 bg-amber-500/10 p-0 font-bold text-amber-500 hover:bg-amber-500/20"
+                  className="ctrl hint-control col-start-2 row-start-2 flex flex-col items-center justify-center gap-0.5 border-amber-500/40 bg-amber-500/10 p-0 font-bold text-amber-500 hover:bg-amber-500/20"
                 >
                   <Lightbulb className="h-4 w-4 shrink-0 fill-amber-500" />
                 </Button>
@@ -360,6 +372,7 @@ export interface GameArenaProps {
   controls: Omit<ControlPanelProps, "t">;
   board: GameBoardProps;
   customCenter?: ReactNode;
+  overlay?: ReactNode;
   boardHeader?: ReactNode;
   boardFooter?: ReactNode;
   paletteCars: Car[];
@@ -379,6 +392,7 @@ export function GameArena({
   controls,
   board,
   customCenter,
+  overlay,
   boardHeader,
   boardFooter,
   paletteCars,
@@ -421,6 +435,7 @@ export function GameArena({
           {paletteFooter}
         </CarPalette>
       )}
+      {overlay}
     </div>
   );
 }

@@ -5,10 +5,35 @@ import { soundEngine } from "./soundEngine";
 const contextAttempts = vi.fn(function () {
   throw new Error("no audio device");
 });
+type FakeAudio = HTMLAudioElement & {
+  play: ReturnType<typeof vi.fn>;
+  pause: ReturnType<typeof vi.fn>;
+};
+const sfxAudioInstances: FakeAudio[] = [];
+
+function createAudio(src: string): FakeAudio {
+  const audio = {
+    src,
+    volume: 1,
+    play: vi.fn(() => Promise.resolve()),
+    pause: vi.fn(),
+    onerror: null,
+    onended: null,
+  } as unknown as FakeAudio;
+  sfxAudioInstances.push(audio);
+  return audio;
+}
 
 beforeEach(() => {
   contextAttempts.mockClear();
+  sfxAudioInstances.length = 0;
   vi.stubGlobal("AudioContext", contextAttempts);
+  vi.stubGlobal(
+    "Audio",
+    vi.fn(function AudioStub(this: unknown, src: string) {
+      return createAudio(src);
+    }),
+  );
   soundEngine.setVictoryActive(false);
   soundEngine.setGameplayActive(false);
   soundEngine.setSfxEnabled(true);
@@ -19,6 +44,7 @@ beforeEach(() => {
 afterEach(() => {
   soundEngine.setVictoryActive(false);
   soundEngine.setGameplayActive(false);
+  soundEngine.setSfxEnabled(false);
   soundEngine.stopMusic();
   vi.unstubAllGlobals();
 });
@@ -26,6 +52,8 @@ afterEach(() => {
 it("silences effects only when the sound-effects channel is off", () => {
   soundEngine.setSfxEnabled(false);
   soundEngine.playCollision();
+  soundEngine.playNotification();
+  soundEngine.playFailure();
   soundEngine.playWin();
   soundEngine.playCarReleased();
   soundEngine.playHint();
@@ -34,12 +62,15 @@ it("silences effects only when the sound-effects channel is off", () => {
   soundEngine.playPackUnlock();
   soundEngine.playInsufficientCoins();
   expect(contextAttempts).not.toHaveBeenCalled();
+  expect(sfxAudioInstances).toHaveLength(0);
 });
 
 it("keeps effects playing while background music is off", () => {
   soundEngine.setMusicEnabled(false);
   soundEngine.playCollision();
-  expect(contextAttempts).toHaveBeenCalledTimes(1);
+  expect(sfxAudioInstances).toHaveLength(1);
+  expect(sfxAudioInstances[0]?.src).toBe("/audio/collision.mp3");
+  expect(sfxAudioInstances[0]?.play).toHaveBeenCalledTimes(1);
 });
 
 it("does not start music while the music channel is off, whatever effects are set to", () => {
@@ -135,10 +166,46 @@ it("limits repeated collision sounds with a short cooldown", () => {
   now.mockReturnValue(1_000_000);
   soundEngine.playCollision();
   soundEngine.playCollision();
-  expect(contextAttempts).toHaveBeenCalledTimes(1);
+  expect(sfxAudioInstances).toHaveLength(1);
 
   now.mockReturnValue(1_000_300);
   soundEngine.playCollision();
-  expect(contextAttempts).toHaveBeenCalledTimes(2);
+  expect(sfxAudioInstances).toHaveLength(2);
   now.mockRestore();
+});
+
+it("plays event MP3s at the configured SFX volume and stops them when muted", () => {
+  soundEngine.setSfxVolume(0.45);
+  soundEngine.playNotification();
+  soundEngine.playFailure();
+  soundEngine.playWin();
+
+  expect(sfxAudioInstances.map((audio) => audio.src)).toEqual([
+    "/audio/notification.mp3",
+    "/audio/fail.mp3",
+    "/audio/win.mp3",
+  ]);
+  expect(sfxAudioInstances[0]?.volume).toBe(0.45);
+  soundEngine.setSfxVolume(0.2);
+  expect(sfxAudioInstances[0]?.volume).toBe(0.2);
+  soundEngine.setSfxEnabled(false);
+  expect(
+    sfxAudioInstances.every((audio) => audio.pause.mock.calls.length === 1),
+  ).toBe(true);
+});
+
+it("falls back to synthesized sound when an event MP3 cannot play", async () => {
+  const audio = createAudio("/audio/fail.mp3");
+  audio.play = vi.fn(() => Promise.reject(new Error("load failed")));
+  vi.stubGlobal(
+    "Audio",
+    vi.fn(function AudioStub() {
+      return audio;
+    }),
+  );
+
+  soundEngine.playFailure();
+  await Promise.resolve();
+
+  expect(contextAttempts).toHaveBeenCalledTimes(1);
 });

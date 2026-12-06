@@ -141,7 +141,8 @@ export function useDailyGame({
     : 0;
   const started = startedAt !== null;
 
-  const flash = useCallback((text: string) => {
+  const flash = useCallback((text: string, notify = true) => {
+    if (notify) soundEngine.playNotification();
     const key = Date.now();
     setWarn({ text, key });
     setTimeout(() => setWarn((warn) => (warn?.key === key ? null : warn)), 1600);
@@ -172,7 +173,10 @@ export function useDailyGame({
       setSel(nextMove.id);
       setMove(nextMove.move);
       setSteps(nextMove.steps);
-      flash(t("hintMsg", { id: nextMove.id, arrow: ARROW[nextMove.move], steps: nextMove.steps }));
+      flash(
+        t("hintMsg", { id: nextMove.id, arrow: ARROW[nextMove.move], steps: nextMove.steps }),
+        false,
+      );
     } else if (type === "peek") {
       const chargeError = chargeHint(type);
       if (chargeError) return chargeError;
@@ -206,9 +210,9 @@ export function useDailyGame({
         const b = r.error.startsWith("Blocked") ? blockerOf(c, m, count) : undefined;
         if (b && hidden.has(b) && !hints.peek) {
           setBumps((n) => n + 1);
-          return flash(t("bumpedInvisible"));
+          return flash(t("bumpedInvisible"), false);
         }
-        return flash(te(r.error));
+        return flash(te(r.error), false);
       }
       setWarn(null);
       if (blApi.game.isSolved(r.cars)) {
@@ -394,13 +398,13 @@ remoteScore,
       soundEngine.playCollision();
     }
     if (!count) {
-      if (hiddenCollision) flash(t("bumpedInvisible"));
+      if (hiddenCollision) flash(t("bumpedInvisible"), false);
       return;
     }
     setMove(direction);
     setSteps(Math.abs(count));
     void go(direction, c.id, Math.abs(count));
-    if (hiddenCollision) flash(t("bumpedInvisible"));
+    if (hiddenCollision) flash(t("bumpedInvisible"), false);
   };
 
   const label = new Date(`${date}T12:00:00`).toLocaleDateString(lang === "he" ? "he-IL" : "en-GB", {

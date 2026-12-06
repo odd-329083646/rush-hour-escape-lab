@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { AudioSwitches, AudioToggles } from "./sound-toggle";
+import { AudioSwitches, AudioToggle } from "./sound-toggle";
 import { useAudioSync } from "@/hooks/useAudio";
 import { useSettings } from "@/hooks/useSettings";
 import { storageService } from "@/services/storageService";
@@ -19,7 +19,7 @@ vi.mock("@/audio/soundEngine", () => ({ soundEngine: engine }));
 
 function App() {
   useAudioSync();
-  return <AudioToggles />;
+  return <AudioToggle />;
 }
 
 beforeEach(() => {
@@ -42,45 +42,43 @@ afterEach(() => {
   storageService.resetCache();
 });
 
-it("turns background music off without touching sound effects, and saves it", () => {
+it("toggles background music and sound effects together, and saves both", () => {
   render(<App />);
-  const music = screen.getByRole("button", { name: "Background Music" });
-  const sfx = screen.getByRole("button", { name: "Sound Effects" });
-  expect(music).toHaveAttribute("aria-pressed", "true");
-  expect(sfx).toHaveAttribute("aria-pressed", "true");
+  const audio = screen.getByRole("button", { name: "Music and sound effects" });
+  expect(audio).toHaveAttribute("aria-pressed", "true");
   vi.clearAllMocks();
 
-  fireEvent.click(music);
-  expect(music).toHaveAttribute("aria-pressed", "false");
-  expect(sfx).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(audio);
+  expect(audio).toHaveAttribute("aria-pressed", "false");
   expect(engine.setMusicEnabled).toHaveBeenLastCalledWith(false);
-  expect(engine.setSfxEnabled).not.toHaveBeenCalled();
+  expect(engine.setSfxEnabled).toHaveBeenLastCalledWith(false);
   expect(engine.startMusic).not.toHaveBeenCalled();
 
   storageService.flush();
   expect(localStorage.getItem("musicEnabled")).toBe("false");
-  expect(localStorage.getItem("sfxEnabled")).not.toBe("false");
+  expect(localStorage.getItem("sfxEnabled")).toBe("false");
 
-  fireEvent.click(music);
+  fireEvent.click(audio);
+  expect(audio).toHaveAttribute("aria-pressed", "true");
   expect(engine.setMusicEnabled).toHaveBeenLastCalledWith(true);
+  expect(engine.setSfxEnabled).toHaveBeenLastCalledWith(true);
   expect(engine.startMusic).toHaveBeenCalledTimes(1);
 });
 
-it("turns sound effects off without stopping background music, and saves it", () => {
+it("treats a partially enabled audio state as mixed and mutes both on toggle", () => {
+  storageService.setItem("musicEnabled", "false");
   render(<App />);
-  const music = screen.getByRole("button", { name: "Background Music" });
-  const sfx = screen.getByRole("button", { name: "Sound Effects" });
+  const audio = screen.getByRole("button", { name: "Music and sound effects" });
+  expect(audio).toHaveAttribute("aria-pressed", "mixed");
   vi.clearAllMocks();
 
-  fireEvent.click(sfx);
-  expect(sfx).toHaveAttribute("aria-pressed", "false");
-  expect(music).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(audio);
+  expect(audio).toHaveAttribute("aria-pressed", "false");
   expect(engine.setSfxEnabled).toHaveBeenLastCalledWith(false);
-  expect(engine.setMusicEnabled).not.toHaveBeenCalled();
 
   storageService.flush();
   expect(localStorage.getItem("sfxEnabled")).toBe("false");
-  expect(localStorage.getItem("musicEnabled")).not.toBe("false");
+  expect(localStorage.getItem("musicEnabled")).toBe("false");
 });
 
 it("starts background music on the first app-wide pointer or keyboard gesture", () => {
@@ -124,4 +122,15 @@ it("shows independent accessible volume controls for music and effects", () => {
   render(<AudioSwitches />);
   expect(screen.getByRole("slider", { name: "Music volume" })).toBeInTheDocument();
   expect(screen.getByRole("slider", { name: "Effects volume" })).toBeInTheDocument();
+});
+
+it("keeps the Settings channel switches independent", () => {
+  render(<AudioSwitches />);
+  const music = screen.getByRole("switch", { name: "Background Music" });
+  const sfx = screen.getByRole("switch", { name: "Sound Effects" });
+
+  fireEvent.click(music);
+
+  expect(music).toHaveAttribute("aria-checked", "false");
+  expect(sfx).toHaveAttribute("aria-checked", "true");
 });

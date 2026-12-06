@@ -9,7 +9,7 @@ export function RaceVersus({
 }) {
   const { t, lang } = useI18n();
   return (
-    <div className="race-versus" role="status" aria-label={t("raceVs")}>
+    <div className="race-versus modal-backdrop" role="status" aria-label={t("raceVs")}>
       <div className="race-versus-lineup">
         {players.map((player, index) => (
           <div key={index} className="contents">

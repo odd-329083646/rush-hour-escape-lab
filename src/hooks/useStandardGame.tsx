@@ -44,9 +44,12 @@ export function useStandardGame(level: Level) {
   const [move, setMove] = useState<Move | null>(null);
   const [steps, setSteps] = useState(1);
 
-  const [msg, setMsg] = useState<string>(t("msgStudy"));
+  const [msg, setMsg] = useState<string>(
+    level === "easy" ? t("msgEasyReady") : t("msgStudy"),
+  );
   const [warn, setWarn] = useState<{ text: string; key: number } | null>(null);
   const [started, setStarted] = useState(false);
+  const [noticeOpen, setNoticeOpen] = useState(true);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
 
   const [plan, setPlan] = useState<Planned[]>([]);
@@ -79,8 +82,8 @@ export function useStandardGame(level: Level) {
   }, [started, won, failed]);
 
   useEffect(() => {
-    if (!started) setMsg(t("msgStudy"));
-  }, [lang]);
+    if (!started) setMsg(t(level === "easy" ? "msgEasyReady" : "msgStudy"));
+  }, [lang, level, started]);
   useEffect(() => {
     if (won && simulating) setSimulating(false);
   }, [won, simulating]);
@@ -112,9 +115,10 @@ export function useStandardGame(level: Level) {
     setMove(null);
     setSteps(1);
     setMoves(0);
-    setMsg(t("msgStudy"));
+    setMsg(t(level === "easy" ? "msgEasyReady" : "msgStudy"));
     setWarn(null);
     setStarted(false);
+    setNoticeOpen(true);
     setHidden(new Set());
     setStartedAt(null);
     setWonAt(null);
@@ -251,6 +255,7 @@ export function useStandardGame(level: Level) {
   };
 
   const start = () => {
+    if (noticeOpen) return;
     startedRef.current = true;
     setHidden(blApi.game.pickHidden(cars, level));
     setStarted(true);
@@ -268,7 +273,8 @@ export function useStandardGame(level: Level) {
     );
   };
 
-  const flash = (text: string) => {
+  const flash = (text: string, notify = true) => {
+    if (notify) soundEngine.playNotification();
     const key = Date.now();
     setWarn({ text, key });
     setTimeout(() => setWarn((w) => (w?.key === key ? null : w)), 1800);
@@ -300,7 +306,10 @@ export function useStandardGame(level: Level) {
       setSel(nextMove.id);
       setMove(nextMove.move);
       setSteps(nextMove.steps);
-      flash(t("hintMsg", { id: nextMove.id, arrow: ARROW[nextMove.move], steps: nextMove.steps }));
+      flash(
+        t("hintMsg", { id: nextMove.id, arrow: ARROW[nextMove.move], steps: nextMove.steps }),
+        false,
+      );
     } else if (type === "peek") {
       const chargeError = chargeHint(type);
       if (chargeError) return chargeError;
@@ -334,10 +343,11 @@ export function useStandardGame(level: Level) {
   };
 
   const execute = () => {
-    if (hints.peek || won || failed) return;
-    if (!started) return flash(t("needStart"));
+    if (noticeOpen || hints.peek || won || failed) return;
+    if (!started && level !== "easy") return flash(t("needStart"));
     if (!sel) return flash(t("needCar"));
     if (!move) return flash(t("needDir"));
+    if (!started) start();
     if (murderer) {
       setPlan((p) => [...p, { id: sel, move, steps }]);
       return;
@@ -347,16 +357,17 @@ export function useStandardGame(level: Level) {
     if (c && checkInvisibleBump(c, move, steps)) {
       const newBumps = invisibleBumps + 1;
       setInvisibleBumps(newBumps);
+      soundEngine.playCollision();
       if (newBumps >= 3) {
         setFailReason("bumps");
       } else {
-        flash(t("invisibleBump", { n: newBumps }));
+        flash(t("invisibleBump", { n: newBumps }), false);
       }
       return;
     }
 
     const r = commitMove(sel, move, steps);
-    if (r.error) return flash(te(r.error));
+    if (r.error) return flash(te(r.error), false);
     setWarn(null);
     evaluateBoardAfterMove(r.cars, moves + 1);
   };
@@ -435,6 +446,7 @@ export function useStandardGame(level: Level) {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
         !keyboardEnabled ||
+        noticeOpen ||
         e.altKey ||
         e.ctrlKey ||
         e.metaKey ||
@@ -493,7 +505,8 @@ export function useStandardGame(level: Level) {
       if (e.key === "Enter") {
         e.preventDefault();
         if (!started) {
-          start();
+          if (level === "easy") execute();
+          else start();
         } else if (murderer) {
           if (sel && move) {
             setPlan((p) => [...p, { id: sel, move, steps }]);
@@ -523,6 +536,8 @@ export function useStandardGame(level: Level) {
     hidden,
     boardRevealed,
     keyboardEnabled,
+    level,
+    noticeOpen,
   ]);
 
   const dragStart = useRef<{
@@ -546,6 +561,7 @@ export function useStandardGame(level: Level) {
   const handlePointerDown = (c: Car, e: React.PointerEvent) => {
     if (
       !dragEnabled ||
+      noticeOpen ||
       won ||
       failed ||
       simulating ||
@@ -563,7 +579,8 @@ export function useStandardGame(level: Level) {
     const gap = 6;
     const size = c.dir === "h" ? rect.width : rect.height;
     const pitch = (size + gap) / c.len;
-    const { back, fwd } = started && !won ? freeRange(c) : { back: 0, fwd: 0 };
+    const { back, fwd } =
+      (started || level === "easy") && !won ? freeRange(c) : { back: 0, fwd: 0 };
     dragStart.current = {
       id: c.id,
       x: e.clientX,
@@ -575,7 +592,7 @@ export function useStandardGame(level: Level) {
   };
 
   const handlePointerMove = (c: Car, e: React.PointerEvent) => {
-    if (!dragEnabled || simulating || hints.peek) return;
+    if (!dragEnabled || noticeOpen || simulating || hints.peek) return;
     const d = dragStart.current;
     if (!d || d.id !== c.id) return;
     const raw = c.dir === "h" ? e.clientX - d.x : e.clientY - d.y;
@@ -584,7 +601,7 @@ export function useStandardGame(level: Level) {
   };
 
   const handlePointerUp = (c: Car, e: React.PointerEvent) => {
-    if (!dragEnabled || simulating || hints.peek) return;
+    if (!dragEnabled || noticeOpen || simulating || hints.peek) return;
     try {
       (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
     } catch {
@@ -601,7 +618,7 @@ export function useStandardGame(level: Level) {
       setSel(c.id);
       return;
     }
-    if (!started) {
+    if (!started && level !== "easy") {
       flash(t("needStart"));
       return;
     }
@@ -620,11 +637,12 @@ export function useStandardGame(level: Level) {
 
     if (cellsMoved === 0) {
       if (hiddenCollisionCount !== null) {
-        flash(t("invisibleBump", { n: hiddenCollisionCount }));
+        flash(t("invisibleBump", { n: hiddenCollisionCount }), false);
         if (hiddenCollisionCount >= 3) setFailReason("bumps");
       }
       return;
     }
+    if (!started) start();
     const moveDir: Move = intent.direction;
     const calculatedSteps = Math.abs(cellsMoved);
     setMove(moveDir);
@@ -633,18 +651,18 @@ export function useStandardGame(level: Level) {
     if (murderer) {
       setPlan((p) => [...p, { id: c.id, move: moveDir, steps: calculatedSteps }]);
       if (hiddenCollisionCount !== null) {
-        flash(t("invisibleBump", { n: hiddenCollisionCount }));
+        flash(t("invisibleBump", { n: hiddenCollisionCount }), false);
         if (hiddenCollisionCount >= 3) setFailReason("bumps");
       }
       return;
     }
 
     const r = commitMove(c.id, moveDir, calculatedSteps);
-    if (r.error) return flash(te(r.error));
+    if (r.error) return flash(te(r.error), false);
     setWarn(null);
     evaluateBoardAfterMove(r.cars, moves + 1);
     if (hiddenCollisionCount !== null) {
-      flash(t("invisibleBump", { n: hiddenCollisionCount }));
+      flash(t("invisibleBump", { n: hiddenCollisionCount }), false);
       if (hiddenCollisionCount >= 3) setFailReason("bumps");
     }
   };
@@ -682,7 +700,7 @@ export function useStandardGame(level: Level) {
         setInitialCars(next.cars);
         setMsg(t("randomDrawn"));
       })
-      .catch(() => flash(t("noHint")));
+      .catch(() => flash(t("noHint"), false));
   };
 
   const life = {
@@ -749,6 +767,8 @@ export function useStandardGame(level: Level) {
     setPlan,
     levelsOpen,
     setLevelsOpen,
+    noticeOpen,
+    dismissNotice: () => setNoticeOpen(false),
     failed,
     failReason,
     setFailReason,

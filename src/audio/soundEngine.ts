@@ -1,8 +1,8 @@
 const AUDIO_ASSETS = {
   bgm: "/audio/bgm.mp3",
-  engineMove: "/audio/engine-move.mp3",
   collision: "/audio/collision.mp3",
-  carReleased: "/audio/car-released.mp3",
+  notification: "/audio/notification.mp3",
+  fail: "/audio/fail.mp3",
   win: "/audio/win.mp3",
 } as const;
 
@@ -24,9 +24,11 @@ class SoundEngine {
   private musicTimer: number | null = null;
   private musicNodes = new Set<OscillatorNode>();
   private victoryNodes = new Set<OscillatorNode>();
+  private activeSfxAudio = new Map<HTMLAudioElement, () => void>();
   private chordIndex = 0;
   private lastMoveSoundAt = 0;
   private lastCollisionSoundAt = Number.NEGATIVE_INFINITY;
+  private lastNotificationSoundAt = Number.NEGATIVE_INFINITY;
 
   private ensureContext(): AudioContext | null {
     if (typeof window === "undefined") return null;
@@ -48,15 +50,19 @@ class SoundEngine {
     return this.ctx;
   }
 
-  /** Sound-effects channel: gates clicks, moves, collisions and win sounds only. */
+  /** Sound-effects channel gates all synthesized and file-based effects. */
   public setSfxEnabled(enabled: boolean): void {
     this.sfxEnabled = enabled;
+    if (!enabled) {
+      for (const cancel of this.activeSfxAudio.values()) cancel();
+    }
     this.updateChannelGain(this.sfxBus, enabled ? this.sfxVolume : 0);
   }
 
   public setSfxVolume(volume: number): void {
     this.sfxVolume = this.clampVolume(volume);
     this.updateChannelGain(this.sfxBus, this.sfxEnabled ? this.sfxVolume : 0);
+    for (const audio of this.activeSfxAudio.keys()) audio.volume = this.sfxVolume;
   }
 
   /** Music channel: turning it off stops the track at once; effects keep playing. */
@@ -232,6 +238,76 @@ class SoundEngine {
     this.playSfxNotes([246, 196], 0.1, "triangle");
   }
 
+  public playNotification(): void {
+    if (!this.sfxEnabled) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastNotificationSoundAt < 250) return;
+    this.lastNotificationSoundAt = nowMs;
+    this.playSfxAsset(AUDIO_ASSETS.notification, () =>
+      this.playSfxNotes([784, 988, 1175], 0.065),
+    );
+  }
+
+  public playFailure(): void {
+    this.playSfxAsset(AUDIO_ASSETS.fail, () =>
+      this.playSfxNotes([392, 311, 233], 0.11, "triangle"),
+    );
+  }
+
+  private playSfxAsset(path: string, fallback: () => void): void {
+    if (!this.sfxEnabled || this.sfxVolume === 0) return;
+    if (typeof window === "undefined" || typeof Audio === "undefined") {
+      fallback();
+      return;
+    }
+
+    let audio: HTMLAudioElement;
+    try {
+      audio = new Audio(path);
+    } catch {
+      fallback();
+      return;
+    }
+
+    let settled = false;
+    const cleanup = () => {
+      audio.onended = null;
+      audio.onerror = null;
+      this.activeSfxAudio.delete(audio);
+    };
+    const cancel = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      audio.pause();
+    };
+    const playFallback = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      audio.pause();
+      if (this.sfxEnabled && this.sfxVolume > 0) fallback();
+    };
+
+    audio.volume = this.sfxVolume;
+    audio.onended = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+    };
+    audio.onerror = playFallback;
+    this.activeSfxAudio.set(audio, cancel);
+
+    try {
+      const playback = audio.play();
+      if (playback && typeof playback.catch === "function") {
+        void playback.catch(playFallback);
+      }
+    } catch {
+      playFallback();
+    }
+  }
+
   private playSfxNotes(
     frequencies: readonly number[],
     spacing = 0.07,
@@ -264,6 +340,11 @@ class SoundEngine {
     const nowMs = performance.now();
     if (nowMs - this.lastCollisionSoundAt < 280) return;
     this.lastCollisionSoundAt = nowMs;
+    this.playSfxAsset(AUDIO_ASSETS.collision, () => this.playCollisionFallback());
+  }
+
+  private playCollisionFallback(): void {
+    if (!this.sfxEnabled) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -342,6 +423,10 @@ class SoundEngine {
 
   /** מנגינת סיום שלב רכה */
   public playWin(): void {
+    this.playSfxAsset(AUDIO_ASSETS.win, () => this.playWinFallback());
+  }
+
+  private playWinFallback(): void {
     if (!this.sfxEnabled) return;
     const ctx = this.ensureContext();
     if (!ctx) return;
