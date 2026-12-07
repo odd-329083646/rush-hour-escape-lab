@@ -1,13 +1,6 @@
-<!-- LOVABLE:BEGIN -->
 > [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-<!-- LOVABLE:END -->
+> Avoid rewriting published git history with force pushes or rebases/amends/squashes.
+> Keep shared branches in a working state for their consumers.
 
 ## Architecture and Conventions
 
@@ -17,7 +10,7 @@ Keep rendering in the UI and mode layer. `src/routes` and `src/components` consu
 
 Keep geometry in the layout and styling layer. `src/styles.css` and dedicated layout props or data attributes own layout geometry, mobile responsiveness, scroll containers, and board centering. Avoid ad-hoc inline style overrides and do not have UI components calculate layout rules directly.
 
-Put every user-facing string, label, and error message in `src/lib/i18n.ts`, with both English and Hebrew translations. Preserve mobile board centering and desktop layout, and maintain compatibility with the Vite, SSR, and Nitro Cloudflare build. Keep changes scoped to the request; do not run terminal commands or tests unless explicitly asked.
+Put every user-facing string, label, and error message in `src/lib/i18n.ts`, with both English and Hebrew translations. Preserve mobile board centering and desktop layout, and maintain compatibility with the Vite, SSR, and Nitro Vercel build. Keep changes scoped to the request; do not run terminal commands or tests unless explicitly asked.
 
 - Guest duel invitations use private player invitation codes and capability-verified inbox reads; app-wide data-free broadcasts plus polling deliver notifications without exposing profiles or tokens.
 - Matchmaking deadlines and the VS/countdown schedule are enforced by the atomic tournament action; client phase helpers only render server timestamps to avoid timing and refund races.

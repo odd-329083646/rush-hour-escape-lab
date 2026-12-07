@@ -7,6 +7,7 @@
 // `codeSplitting: false` loses to Nitro's own default groups during merging).
 // This affects only the server bundle; browser route splitting is preserved.
 export default {
+  preset: "vercel",
   inlineDynamicImports: true,
   rolldownConfig: {
     output: { inlineDynamicImports: true },
