@@ -74,7 +74,7 @@ describe("loadPuzzlesAsync", () => {
     expect(IS_OFFLINE_MODE).toBe(false);
   });
 
-  it("assigns contiguous global numbers to 1,300 puzzles in 26 sequential packs", async () => {
+  it("assigns 1,300 puzzles to 26 difficulty-progressing packs", async () => {
     const raw = readRawPuzzles() as PuzzleRaw[];
     vi.stubGlobal(
       "fetch",
@@ -90,15 +90,23 @@ describe("loadPuzzlesAsync", () => {
     expect(packs.flatMap((pack) => pack.levels.map((puzzle) => puzzle.globalLevelNumber))).toEqual(
       Array.from({ length: 1300 }, (_, index) => index + 1),
     );
-    expect(new Set(packs.flatMap((pack) => pack.levels.map((puzzle) => puzzle.progressIdx))).size)
-      .toBe(1300);
+    const progressIndices = packs.flatMap((pack) =>
+      pack.levels.map((puzzle) => puzzle.progressIdx),
+    );
+    expect(new Set(progressIndices).size).toBe(1300);
+    expect([...progressIndices].sort((a, b) => a - b)).toEqual(
+      Array.from({ length: 1300 }, (_, index) => index),
+    );
     for (const [packIndex, pack] of packs.entries()) {
       expect(pack.packNumber).toBe(packIndex + 1);
-      expect(
-        pack.levels
-          .map(({ puzzle }) => puzzle.sourceIndex)
-          .sort((a, b) => (a ?? -1) - (b ?? -1)),
-      ).toEqual(Array.from({ length: 50 }, (_, index) => packIndex * 50 + index));
+      const pars = pack.levels.map(({ puzzle }) => puzzle.par);
+      expect(pars).toEqual([...pars].sort((a, b) => a - b));
+      expect(pars[0]).toBe(Math.min(...pars));
+      expect(pars[49]).toBe(Math.max(...pars));
+      expect(Math.max(...pars) - Math.min(...pars)).toBeGreaterThanOrEqual(20);
+      expect(pack.levels.map(({ packLevelNumber }) => packLevelNumber)).toEqual(
+        Array.from({ length: 50 }, (_, index) => index + 1),
+      );
     }
 
     const firstTier = TIERS[0];

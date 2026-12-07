@@ -517,15 +517,7 @@ export function isTierUnlocked(
   return solvedInPrev >= prevTier.requiredSolvesToNext;
 }
 
-function boardSignature(puzzle: PuzzleCatalogueItem): string {
-  return JSON.stringify(
-    [...puzzle.cars]
-      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-      .map(({ id, row, col, dir }) => [id, row, col, dir]),
-  );
-}
-
-/** Groups sequential source ranges into packs, then sorts each pack by difficulty. */
+/** Distributes difficulty-ranked puzzles across packs, preserving source indices for progress. */
 export function sortPuzzleCatalogue(
   puzzles: readonly PuzzleCatalogueItem[],
 ): PuzzleCatalogueItem[] {
@@ -534,11 +526,16 @@ export function sortPuzzleCatalogue(
       puzzle,
       sourceIndex: puzzle.sourceIndex ?? originalIndex,
     }))
-    .sort((a, b) => a.sourceIndex - b.sourceIndex);
+    .sort((a, b) => a.puzzle.par - b.puzzle.par || a.sourceIndex - b.sourceIndex);
+  const completePackCount = Math.floor(sourceItems.length / PUZZLE_PACK_SIZE);
   const grouped = new Map<number, typeof sourceItems>();
 
   sourceItems.forEach((item, catalogueIndex) => {
-    const packIndex = Math.floor(catalogueIndex / PUZZLE_PACK_SIZE);
+    const packIndex =
+      completePackCount > 0 && catalogueIndex < completePackCount * PUZZLE_PACK_SIZE
+        ? catalogueIndex % completePackCount
+        : completePackCount +
+          Math.floor((catalogueIndex - completePackCount * PUZZLE_PACK_SIZE) / PUZZLE_PACK_SIZE);
     const pack = grouped.get(packIndex);
     if (pack) pack.push(item);
     else grouped.set(packIndex, [item]);
@@ -549,11 +546,7 @@ export function sortPuzzleCatalogue(
     const pack = grouped.get(packIndex);
     if (!pack) continue;
     pack.sort((a, b) => {
-      if (a.puzzle.par !== b.puzzle.par) return a.puzzle.par - b.puzzle.par;
-      const signatureA = boardSignature(a.puzzle);
-      const signatureB = boardSignature(b.puzzle);
-      if (signatureA !== signatureB) return signatureA < signatureB ? -1 : 1;
-      return a.sourceIndex - b.sourceIndex;
+      return a.puzzle.par - b.puzzle.par || a.sourceIndex - b.sourceIndex;
     });
 
     pack.forEach(({ puzzle, sourceIndex }, packLevelIndex) => {

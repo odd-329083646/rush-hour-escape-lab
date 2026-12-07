@@ -35,7 +35,7 @@ it("keeps global display numbers and source progress indices across tiers", () =
   expect(getPuzzlesForTier(secondTier, puzzles).map((item) => item.tierLevelNum)).toEqual([3, 4]);
 });
 
-it("sorts tier puzzles globally by par and canonical board while preserving source indices", () => {
+it("sorts tier puzzles by par and source index while preserving source indices", () => {
   const boardA = FIXTURE.map((car) => car.id === "A" ? { ...car, col: 3 } : car);
   const boardB = FIXTURE.map((car) => car.id === "A" ? { ...car, col: 4 } : car);
   const puzzles = [
@@ -49,9 +49,9 @@ it("sorts tier puzzles globally by par and canonical board while preserving sour
   const items = getPuzzlesForTier(tier, puzzles);
 
   expect(items.map((item) => item.globalIdx)).toEqual([0, 1, 2]);
-  expect(items.map((item) => item.progressIdx)).toEqual([1, 2, 0]);
+  expect(items.map((item) => item.progressIdx)).toEqual([1, 0, 2]);
   expect(items.map((item) => item.tierLevelNum)).toEqual([1, 2, 3]);
-  expect(items.map((item) => item.puzzle.cars)).toEqual([FIXTURE, boardA, boardB]);
+  expect(items.map((item) => item.puzzle.cars)).toEqual([FIXTURE, boardB, boardA]);
 });
 
 describe("stable puzzle packs", () => {
@@ -62,18 +62,17 @@ describe("stable puzzle packs", () => {
       sourceIndex,
     }));
 
-  it("creates sequential 50-level packs with continuous global numbering", () => {
+  it("spreads difficulty across 26 packs and sorts each pack from easier to harder", () => {
     const packs = getPuzzlePacks(seedCatalogue());
 
     expect(packs).toHaveLength(26);
     expect(packs.map((pack) => pack.levels.length)).toEqual(Array(26).fill(50));
     for (const [packIndex, pack] of packs.entries()) {
       expect(pack.packNumber).toBe(packIndex + 1);
-      expect(
-        pack.levels
-          .map(({ puzzle }) => puzzle.sourceIndex)
-          .sort((a, b) => (a ?? -1) - (b ?? -1)),
-      ).toEqual(Array.from({ length: 50 }, (_, index) => packIndex * 50 + index));
+      expect(pack.levels.map(({ puzzle }) => puzzle.par)).toEqual(
+        [...pack.levels.map(({ puzzle }) => puzzle.par)].sort((a, b) => a - b),
+      );
+      expect(new Set(pack.levels.map(({ puzzle }) => puzzle.par)).size).toBe(5);
     }
     expect(packs.flatMap((pack) => pack.levels.map((level) => level.globalLevelNumber))).toEqual(
       Array.from({ length: 1300 }, (_, index) => index + 1),
@@ -94,25 +93,14 @@ describe("stable puzzle packs", () => {
     }
   });
 
-  it("keeps complete packs stable when later puzzles start a new pack", () => {
-    const initial = getPuzzlePacks(seedCatalogue());
-    const appended = seedCatalogue();
-    for (let sourceIndex = 1300; sourceIndex <= 1301; sourceIndex++) {
-      appended.push({ par: 5 + (sourceIndex % 5) * 10, cars: FIXTURE, sourceIndex });
-    }
-    const updated = getPuzzlePacks(appended);
+  it("sorts packs deterministically regardless of catalogue input order", () => {
+    const catalogue = seedCatalogue();
+    const ordered = getPuzzlePacks(catalogue);
+    const reversed = getPuzzlePacks([...catalogue].reverse());
 
-    for (let packIndex = 0; packIndex < 26; packIndex++) {
-      expect(updated[packIndex]?.levels.map(({ progressIdx }) => progressIdx)).toEqual(
-        initial[packIndex]?.levels.map(({ progressIdx }) => progressIdx),
-      );
-    }
     expect(
-      updated[26]?.levels.map(({ progressIdx }) => progressIdx).sort((a, b) => a - b),
-    ).toEqual([1300, 1301]);
-    expect(updated.flatMap((pack) => pack.levels.map((level) => level.globalLevelNumber))).toEqual(
-      Array.from({ length: 1302 }, (_, index) => index + 1),
-    );
+      reversed.map((pack) => pack.levels.map(({ progressIdx }) => progressIdx)),
+    ).toEqual(ordered.map((pack) => pack.levels.map(({ progressIdx }) => progressIdx)));
   });
 
   it("unlocks the next pack only after every puzzle in the previous pack is solved", () => {
