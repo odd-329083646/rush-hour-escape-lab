@@ -1,6 +1,14 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ action: vi.fn(), send: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  action: vi.fn(),
+  send: vi.fn(),
+  error: vi.fn(),
+  success: vi.fn(),
+}));
+vi.mock("@/lib/notificationToast", () => ({
+  notificationToast: { error: mocks.error, success: mocks.success },
+}));
 vi.mock("@/hooks/use-tournament", () => ({
   useTournament: () => ({
     snapshot: null,
@@ -35,6 +43,8 @@ afterEach(() => {
   cleanup();
   mocks.action.mockReset();
   mocks.send.mockReset();
+  mocks.error.mockReset();
+  mocks.success.mockReset();
   storageService.resetCache();
   localStorage.clear();
 });
@@ -92,4 +102,22 @@ it("opens friend name entry without matchmaking and waits for a successful send"
     await sending;
   });
   expect(result.current.friendOpen).toBe(false);
+});
+
+it("surfaces rejected invitation sends and resets the sending state", async () => {
+  mocks.action.mockResolvedValue({ match: { id: "private-room" } });
+  mocks.send.mockRejectedValue(new Error("network unavailable"));
+  const { result } = renderHook(() => useCompetitions());
+
+  act(() => {
+    result.current.setFriendOpen(true);
+    result.current.setRecipientCode("friend-code");
+  });
+  await act(async () => {
+    await result.current.sendInvite();
+  });
+
+  expect(mocks.error).toHaveBeenCalled();
+  expect(result.current.sendingInvite).toBe(false);
+  expect(result.current.friendOpen).toBe(true);
 });

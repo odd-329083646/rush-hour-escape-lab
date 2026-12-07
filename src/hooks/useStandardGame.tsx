@@ -92,8 +92,8 @@ export function useStandardGame(level: Level) {
 
   const progress = blApi.rewards.getSavedProgress(level, storage);
 
-  const togglePack = (packNumber: number) => {
-    setCollapsedPacks((prev) => ({ ...prev, [packNumber]: !prev[packNumber] }));
+  const togglePack = (packNumber: number, isCollapsed: boolean) => {
+    setCollapsedPacks((prev) => ({ ...prev, [packNumber]: !isCollapsed }));
   };
 
   const formatTime = (secs: number) => {

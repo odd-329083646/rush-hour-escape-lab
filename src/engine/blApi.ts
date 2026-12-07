@@ -83,6 +83,7 @@ import {
 } from "./tournament";
 import {
   applyTournamentSnapshot,
+  ensureGuestCredential,
   getGuestCredential,
   saveGuestCredential,
   tournamentStats,
@@ -341,21 +342,18 @@ export function createBlApi(deps: {
       advanceRace,
       getGuestCredential: (s = storage) => getGuestCredential(s),
       saveGuestCredential: (cred, s = storage) => saveGuestCredential(cred, s),
-      ensureGuestCredential: async (register, s = storage) => {
-        const existing = getGuestCredential(s);
-        if (existing) return existing;
-        const currentProfile = getProfile(s);
-        const currentCoins = getCoins(s);
-        const created = (await register({
-          data: {
-            username: currentProfile.username,
-            country: currentProfile.country,
-            avatarId: currentProfile.avatarId ?? "car",
-            coins: currentCoins,
+      ensureGuestCredential: (register, s = storage) => {
+        const profile = getProfile(s);
+        return ensureGuestCredential(
+          register,
+          {
+            username: profile.username,
+            country: profile.country,
+            avatarId: profile.avatarId ?? "car",
+            coins: getCoins(s),
           },
-        })) as GuestCredential;
-        saveGuestCredential(created, s);
-        return created;
+          s,
+        );
       },
       applySnapshot: (snapshot, balanceBefore, s = storage) =>
         applyTournamentSnapshot(snapshot, balanceBefore, s),

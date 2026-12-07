@@ -20,7 +20,7 @@ export function useCompetitions() {
   const [unavailable, setUnavailable] = useState(false);
   const [recipientCode, setRecipientCode] = useState("");
   const [sendingInvite, setSendingInvite] = useState(false);
-  const { inbox, send } = useDuelInvitations();
+  const { send } = useDuelInvitations();
   const [forfeitOpen, setForfeitOpen] = useState(false);
   const [code, setCode] = useState("");
   const [now, setNow] = useState(() => Date.now());
@@ -156,8 +156,8 @@ export function useCompetitions() {
   }, [action, storage, refreshCoins]);
 
   const sendInvite = async () => {
-    const username = recipientCode.trim();
-    if (!username || sendingInvite) return;
+    const recipient = recipientCode.trim();
+    if (!recipient || sendingInvite) return;
     setSendingInvite(true);
     try {
       if (!pendingFriendMatchId.current) {
@@ -169,7 +169,7 @@ export function useCompetitions() {
           pendingFriendMatchId.current = created.match.id;
         }
       }
-      const result = await send(username);
+      const result = await send(recipient);
       if (result.sent) {
         pendingFriendMatchId.current = null;
         toast.success(t("raceInviteSent"));
@@ -182,10 +182,14 @@ export function useCompetitions() {
               ? "raceInviteNotFound"
               : result.error === "ambiguous"
                 ? "raceInviteAmbiguous"
-                : "raceInviteUnavailable",
+                : result.error === "rate"
+                  ? "raceInviteRateLimit"
+                  : "raceInviteFailed",
           ),
         );
       }
+    } catch {
+      toast.error(t("raceInviteFailed"));
     } finally {
       setSendingInvite(false);
     }
@@ -210,7 +214,6 @@ export function useCompetitions() {
     setRecipientCode,
     sendingInvite,
     sendInvite,
-    playerCode: inbox.playerCode,
     phase: blApi.tournament.raceIntroPhase(match?.started_at ?? null, serverNow),
     forfeitOpen,
     setForfeitOpen,

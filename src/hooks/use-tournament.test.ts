@@ -79,6 +79,22 @@ it.each(["finished", "cancelled"] as const)(
   },
 );
 
+it("does not repeat status requests when the initial snapshot causes a render", async () => {
+  storageService.setItem(
+    "rush_hour_guest_capability",
+    JSON.stringify({ id: "guest-a", token: "capability" }),
+  );
+  rpc.invoke.mockResolvedValue(entryFixture("playing"));
+  const { result } = renderHook(() => useTournament());
+
+  await waitFor(() => expect(result.current.ready).toBe(true));
+  await act(async () => {
+    await new Promise((resolve) => window.setTimeout(resolve, 30));
+  });
+
+  expect(rpc.invoke.mock.calls.filter(([args]) => args.data.action === "status")).toHaveLength(1);
+});
+
 it("preserves profile, total wins and daily world records when dismissing an entry result", async () => {
   storageService.setItem(
     "rush_hour_guest_capability",
@@ -90,13 +106,13 @@ it("preserves profile, total wins and daily world records when dismissing an ent
   );
   storageService.setItem("rush_hour_tournament_stats", JSON.stringify({ wins: 7, losses: 2 }));
   storageService.setItem("daily_world_records", "4");
-  const profile = getProfile();
+  const profile = getProfile(storageService);
   rpc.invoke.mockResolvedValue(entryFixture("finished"));
   const { result } = renderHook(() => useTournament({ resetResultsOnEntry: true }));
   await waitFor(() => expect(result.current.ready).toBe(true));
-  expect(tournamentStats()).toEqual({ wins: 7, losses: 2 });
+  expect(tournamentStats(storageService)).toEqual({ wins: 7, losses: 2 });
   expect(storageService.getItem("daily_world_records")).toBe("4");
-  expect(getProfile()).toEqual(profile);
+  expect(getProfile(storageService)).toEqual(profile);
 });
 
 it("resumes active matches and shows new results earned during the visit", async () => {

@@ -28,12 +28,14 @@ export function DuelInvitationsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let alive = true;
     let pending = false;
+    let refreshFailed = false;
     let unsubscribe = () => {};
     const refresh = async () => {
       if (!credential.current || pending) return;
       pending = true;
       try {
         const result = await invoke({ data: { credential: credential.current, action: "inbox" } });
+        refreshFailed = false;
         if (alive && result.playerCode && result.invitations)
           setInbox({ playerCode: result.playerCode, invitations: result.invitations });
         if (alive && "responses" in result)
@@ -43,7 +45,9 @@ export function DuelInvitationsProvider({ children }: { children: ReactNode }) {
             else toast.error(translate(getLang(), "raceInviteDeclined", { name: r.name }));
           }
       } catch {
-        /* Polling recovers disconnected notifications. */
+        if (alive && !refreshFailed)
+          toast.error(translate(getLang(), "raceConnectionError"));
+        refreshFailed = true;
       } finally {
         pending = false;
       }
@@ -58,7 +62,9 @@ export function DuelInvitationsProvider({ children }: { children: ReactNode }) {
         });
         void refresh();
       })
-      .catch(() => {});
+      .catch(() => {
+        if (alive) toast.error(translate(getLang(), "raceConnectionError"));
+      });
     const timer = window.setInterval(() => {
       void refresh();
     }, 3000);
@@ -69,28 +75,31 @@ export function DuelInvitationsProvider({ children }: { children: ReactNode }) {
     };
   }, [invoke, register, storage]);
   const send = async (code: string) => {
-    if (!credential.current) return { sent: false };
+    if (!credential.current) return { sent: false, error: "unavailable" };
     try {
       const result = await invoke({
         data: { credential: credential.current, action: "send", recipientCode: code.trim() },
       });
       return "sent" in result
         ? { sent: Boolean(result.sent), error: result.error }
-        : { sent: false };
+        : { sent: false, error: "unavailable" };
     } catch {
-      return { sent: false };
+      return { sent: false, error: "unavailable" };
     }
   };
   const respond = async (id: string, action: "dismiss" | "accept") => {
-    setInbox((current) => ({
-      ...current,
-      invitations: current.invitations.filter((invitation) => invitation.id !== id),
-    }));
-    if (!credential.current) return;
+    if (!credential.current) {
+      toast.error(translate(getLang(), "raceInviteFailed"));
+      return;
+    }
     try {
       await invoke({ data: { credential: credential.current, action, invitationId: id } });
+      setInbox((current) => ({
+        ...current,
+        invitations: current.invitations.filter((invitation) => invitation.id !== id),
+      }));
     } catch {
-      /* Expires with room. */
+      toast.error(translate(getLang(), "raceInviteFailed"));
     }
   };
   const dismiss = (id: string) => respond(id, "dismiss");

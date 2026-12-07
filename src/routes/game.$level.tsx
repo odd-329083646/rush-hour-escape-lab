@@ -574,7 +574,7 @@ function Game() {
 
             <div className="flex flex-1 flex-col gap-4 overflow-auto p-4">
               {packs.map((pack) => {
-                const isCollapsed = !!collapsedPacks[pack.packNumber];
+                const isCollapsed = collapsedPacks[pack.packNumber] ?? !pack.unlocked;
 
                 return (
                   <div
@@ -585,7 +585,7 @@ function Game() {
                     <div className="pack-card-header">
                       <Button
                         variant="ghost"
-                        onClick={() => togglePack(pack.packNumber)}
+                        onClick={() => togglePack(pack.packNumber, isCollapsed)}
                         className="pack-heading flex w-full items-center justify-between text-start transition-colors hover:opacity-80"
                       >
                         <span className="flex min-w-0 items-center gap-2 text-sm font-bold sm:text-base">

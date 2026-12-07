@@ -1,8 +1,11 @@
 // src/services/supabaseService.ts
 import { supabase } from "@/integrations/supabase/client";
 import type { DailyScoreDO } from "./types";
-import { getGuestCredential, saveGuestCredential } from "@/engine/tournament-device";
+import { ensureGuestCredential as ensureDeviceGuestCredential } from "@/engine/tournament-device";
 import type { GuestCredential } from "@/engine/tournament";
+import { getProfile } from "@/engine/profile";
+import { getCoins } from "@/engine/rewards";
+import { storageService } from "./storageService";
 
 type RegisterFn = (args: {
   data: {
@@ -14,18 +17,17 @@ type RegisterFn = (args: {
 }) => Promise<unknown>;
 
 export async function ensureGuestCredential(register: RegisterFn): Promise<GuestCredential> {
-  const existing = getGuestCredential();
-  if (existing) return existing;
-  const created = (await register({
-    data: {
-      username: "Guest",
-      country: "",
-      avatarId: "car",
-      coins: 0,
+  const profile = getProfile(storageService);
+  return ensureDeviceGuestCredential(
+    register,
+    {
+      username: profile.username,
+      country: profile.country,
+      avatarId: profile.avatarId,
+      coins: getCoins(storageService),
     },
-  })) as GuestCredential;
-  saveGuestCredential(created);
-  return created;
+    storageService,
+  );
 }
 
 export async function readDailyBest(date: string): Promise<number | null> {

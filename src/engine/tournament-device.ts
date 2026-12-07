@@ -11,6 +11,12 @@ const fallbackStorage: StoragePort = {
   setItem: () => {},
 };
 
+type RegisterGuest = (args: {
+  data: { username: string; country: string; avatarId: string; coins: number };
+}) => Promise<unknown>;
+
+const guestInitialization = new WeakMap<StoragePort, Promise<GuestCredential>>();
+
 export function getGuestCredential(storage: StoragePort = fallbackStorage): GuestCredential | null {
   try {
     const raw = storage.getItem(KEY);
@@ -26,6 +32,31 @@ export function saveGuestCredential(
 ) {
   storage.setItem(KEY, JSON.stringify(guest));
   storage.setItem(BASELINE, String(getCoins(storage)));
+}
+
+export function ensureGuestCredential(
+  register: RegisterGuest,
+  data: { username: string; country: string; avatarId: string; coins: number },
+  storage: StoragePort = fallbackStorage,
+): Promise<GuestCredential> {
+  const existing = getGuestCredential(storage);
+  if (existing) return Promise.resolve(existing);
+
+  const inFlight = guestInitialization.get(storage);
+  if (inFlight) return inFlight;
+
+  const promise = (async () => {
+    const created = (await register({
+      data,
+    })) as GuestCredential;
+    saveGuestCredential(created, storage);
+    return created;
+  })();
+  guestInitialization.set(storage, promise);
+
+  return promise.finally(() => {
+    if (guestInitialization.get(storage) === promise) guestInitialization.delete(storage);
+  });
 }
 
 export function walletDelta(storage: StoragePort = fallbackStorage): number {

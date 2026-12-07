@@ -23,6 +23,8 @@ export function useTournament({
   const register = useServerFn(registerTournamentGuest);
   const invoke = useServerFn(tournamentAction);
   const { t, te } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
   const storage = blApi.ports.storage;
   const [snapshot, setSnapshot] = useState<RaceSnapshot | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,6 +34,7 @@ export function useTournament({
   const credential = useRef<GuestCredential | null>(null);
   const locked = useRef(false);
   const alive = useRef(true);
+  const statusFailed = useRef(false);
   const initialization = useRef<Promise<GuestCredential> | null>(null);
   const authoritative = useRef<RaceSnapshot | null>(null);
   const optimistic = useRef<RaceSnapshot | null>(null);
@@ -144,6 +147,7 @@ export function useTournament({
         });
         const result = (rawResult ?? {}) as TournamentActionResponse;
         if ("guest" in result && result.guest) {
+          statusFailed.current = false;
           const data = result as RaceSnapshot;
           if (shouldSyncCloud && deltaToSend !== 0) {
             lastCloudSync.current = nowTs;
@@ -180,9 +184,11 @@ export function useTournament({
             if (authoritative.current) publish(authoritative.current);
           }
           if (result.error !== "coins") {
-            toast.error(
-              result.error === "unavailable" ? t("raceUnavailable") : te(result.error),
-            );
+            if (kind !== "status" || !statusFailed.current)
+              toast.error(
+                result.error === "unavailable" ? t("raceUnavailable") : te(result.error),
+              );
+            if (kind === "status") statusFailed.current = true;
           }
         }
       } catch {
@@ -192,7 +198,12 @@ export function useTournament({
           recovering.current = true;
           if (authoritative.current) publish(authoritative.current);
         }
-        if (kind !== "status") toast.error(t("raceConnectionError"));
+        if (kind === "status") {
+          if (!statusFailed.current) toast.error(t("raceConnectionError"));
+          statusFailed.current = true;
+        } else {
+          toast.error(t("raceConnectionError"));
+        }
       } finally {
         locked.current = false;
         if (alive.current) {
@@ -278,22 +289,7 @@ export function useTournament({
     alive.current = true;
     const initPromise =
       initialization.current ??
-      (async (): Promise<GuestCredential> => {
-        const existing = blApi.tournament.getGuestCredential(storage);
-        if (existing) return existing;
-        const currentProfile = blApi.profile.getProfile(storage);
-        const currentCoins = blApi.rewards.getCoins(storage);
-        const created = (await register({
-          data: {
-            username: currentProfile.username,
-            country: currentProfile.country,
-            avatarId: currentProfile.avatarId ?? "car",
-            coins: currentCoins,
-          },
-        })) as GuestCredential;
-        blApi.tournament.saveGuestCredential(created, storage);
-        return created;
-      })();
+      blApi.tournament.ensureGuestCredential(register, storage);
     initialization.current = initPromise;
     void initPromise
       .then(async (guest: GuestCredential) => {
@@ -303,7 +299,7 @@ export function useTournament({
       .catch(() => {
         if (alive.current) {
           setReady(true);
-          toast.error(t("raceConnectionError"));
+          toast.error(tRef.current("raceConnectionError"));
         }
       });
     const poll = window.setInterval(() => {
@@ -313,7 +309,7 @@ export function useTournament({
       alive.current = false;
       window.clearInterval(poll);
     };
-  }, [register, storage, t]);
+  }, [register, storage]);
 
   const matchId = snapshot?.match?.id;
   const raceActive = snapshot?.match?.status === "playing";

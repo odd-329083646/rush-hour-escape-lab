@@ -89,7 +89,6 @@ function Competitions() {
     setRecipientCode,
     sendingInvite,
     sendInvite,
-    playerCode,
     phase,
   } = useCompetitions();
   const navigate = useNavigate();
@@ -473,6 +472,7 @@ function Competitions() {
               autoFocus
               autoComplete="off"
               value={recipientCode}
+              placeholder={t("raceRecipientPlaceholder")}
               onChange={(event) => setRecipientCode(event.target.value)}
               className="min-w-0 rounded-md border border-input bg-background p-3 text-sm"
             />
