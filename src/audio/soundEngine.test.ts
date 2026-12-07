@@ -209,3 +209,49 @@ it("falls back to synthesized sound when an event MP3 cannot play", async () => 
 
   expect(contextAttempts).toHaveBeenCalledTimes(1);
 });
+
+it("controls background audio through a Web Audio gain node", () => {
+  const source = {
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+  } as unknown as MediaElementAudioSourceNode;
+  const createGainNode = () => ({
+    gain: {
+      value: 1,
+      cancelScheduledValues: vi.fn(),
+      setTargetAtTime: vi.fn(),
+    },
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+  }) as unknown as GainNode;
+  const elementGain = createGainNode();
+  const musicBus = createGainNode();
+  const audioContext = {
+    state: "running",
+    currentTime: 0,
+    destination: {},
+    resume: vi.fn(() => Promise.resolve()),
+    createMediaElementSource: vi.fn(() => source),
+    createGain: vi.fn().mockReturnValueOnce(elementGain).mockReturnValueOnce(musicBus),
+  } as unknown as AudioContext;
+  const audio = {
+    play: vi.fn(() => Promise.resolve()),
+    pause: vi.fn(),
+    volume: 1,
+    loop: false,
+    onerror: null as (() => void) | null,
+  };
+  vi.stubGlobal("AudioContext", vi.fn(() => audioContext));
+  vi.stubGlobal("Audio", vi.fn(() => audio));
+
+  soundEngine.startMusic();
+  soundEngine.setMusicVolume(0.25);
+
+  expect(audioContext.createMediaElementSource).toHaveBeenCalledTimes(1);
+  expect(source.connect).toHaveBeenCalledWith(elementGain);
+  expect(elementGain.connect).toHaveBeenCalledWith(musicBus);
+  expect(musicBus.gain.setTargetAtTime).toHaveBeenLastCalledWith(0.25, 0, 0.04);
+  expect(audio.volume).toBe(1);
+
+  soundEngine.stopMusic();
+});

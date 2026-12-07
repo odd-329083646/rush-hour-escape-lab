@@ -4,6 +4,11 @@ import { translate, translateError } from "./i18n";
 
 beforeEach(() => localStorage.clear());
 
+const storage = {
+  getItem: (key: string) => localStorage.getItem(key),
+  setItem: (key: string, value: string) => localStorage.setItem(key, value),
+};
+
 describe("profile", () => {
   it("creates a Guest_XXXX username on first load and keeps it", () => {
     const p = getProfile();
@@ -54,12 +59,13 @@ describe("profile", () => {
     );
     localStorage.setItem("rush_hour_progress_hard", JSON.stringify({ 0: { stars: 1 } }));
     localStorage.setItem("daily_my_solves", JSON.stringify({ "2026-11-13": 0, "2026-11-14": 42 }));
+    localStorage.setItem("daily_world_records", "3");
     localStorage.setItem("rush_hour_tournament_stats", JSON.stringify({ wins: 4, losses: 2 }));
     localStorage.setItem("rush_hour_coins", "140");
-    expect(getPlayerRecords()).toEqual({
+    expect(getPlayerRecords(storage)).toEqual({
       standardCompleted: 2,
       dailySolved: 2,
-      worldRecords: 0,
+      worldRecords: 3,
       wins: 4,
       losses: 2,
       coins: 140,
@@ -72,6 +78,7 @@ describe("i18n", () => {
     expect(translate("en", "execute")).toBe("Execute");
     expect(translate("he", "execute")).toBe("בצע");
     expect(translate("he", "level", { n: 3 })).toBe("שלב 3");
+    expect(translate("he", "raceTitle")).toBe("דו-קרב");
     expect(translateError("he", "Blocked by another car")).toBe("חסום על ידי מכונית אחרת");
   });
 });

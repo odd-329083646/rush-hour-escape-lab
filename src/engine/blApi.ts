@@ -1,5 +1,6 @@
 // src/engine/blApi.ts
 import type {
+  DailyScoreBest,
   DailyScoreRemotePort,
   PuzzleRepositoryPort,
   StoragePort,
@@ -94,6 +95,10 @@ import { PUZZLES as TOURNAMENT_PUZZLES } from "./tournamentCatalogue";
 import { LESSONS, type Lesson } from "./tutorialLessons";
 import { findNextMove, generatePuzzle } from "./puzzleAnalysis";
 import * as dailyScores from "./daily-scores";
+import {
+  getDifficultyExplanationDismissed,
+  setDifficultyExplanationDismissed,
+} from "./gameSettings";
 import { storageService } from "@/services/storageService";
 import { puzzleRepository } from "@/services/puzzleRepository";
 import * as supabaseService from "@/services/supabaseService";
@@ -123,6 +128,10 @@ export interface BlApi {
     readonly winReward: number;
     readonly lessons: readonly Lesson[];
     readonly tournamentPuzzles: readonly PuzzleItem[];
+  };
+  settings: {
+    getDifficultyExplanationDismissed(storage?: StoragePort): boolean;
+    setDifficultyExplanationDismissed(dismissed: boolean, storage?: StoragePort): void;
   };
   game: {
     applyMove(cars: Car[], id: string, move: Move, steps: number): { cars: Car[]; error?: string };
@@ -235,6 +244,7 @@ export interface BlApi {
     fmtTime(seconds: number): string;
     isSolvedOn(date: string, storage?: StoragePort): boolean;
     getBestTime(date: string, remote?: DailyScoreRemotePort): Promise<number | null>;
+    getBestRecord(date: string, remote?: DailyScoreRemotePort): Promise<DailyScoreBest | null>;
     isRecord(time: number, best: number | null): boolean;
     getWorldRecordCount(storage?: StoragePort): number;
     getMySolves(storage?: StoragePort): Record<string, number>;
@@ -268,6 +278,11 @@ export function createBlApi(deps: {
       winReward: WIN_REWARD,
       lessons: LESSONS,
       tournamentPuzzles: TOURNAMENT_PUZZLES,
+    },
+    settings: {
+      getDifficultyExplanationDismissed: (s = storage) => getDifficultyExplanationDismissed(s),
+      setDifficultyExplanationDismissed: (dismissed, s = storage) =>
+        setDifficultyExplanationDismissed(dismissed, s),
     },
     game: {
       applyMove,
@@ -365,6 +380,7 @@ export function createBlApi(deps: {
       fmtTime: dailyScores.fmtTime,
       isSolvedOn: (date, s = storage) => dailyScores.isSolvedOn(date, s),
       getBestTime: (date, r = remoteScore) => dailyScores.getBestTime(date, r),
+      getBestRecord: (date, r = remoteScore) => dailyScores.getBestRecord(date, r),
       isRecord: dailyScores.isRecord,
       getWorldRecordCount: (s = storage) => dailyScores.getWorldRecordCount(s),
       getMySolves: (s = storage) => dailyScores.getMySolves(s),
@@ -376,6 +392,7 @@ export function createBlApi(deps: {
 
 export const defaultRemoteScorePort: DailyScoreRemotePort = {
   readDailyBest: supabaseService.readDailyBest,
+  readDailyBestRecord: supabaseService.readDailyBestRecord,
   writeDailyScore: supabaseService.writeDailyScore,
 };
 

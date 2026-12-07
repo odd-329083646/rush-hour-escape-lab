@@ -118,6 +118,7 @@ const storagePort: StoragePort = storageService;
 const repoPort: PuzzleRepositoryPort = puzzleRepository;
 const remoteScorePort: DailyScoreRemotePort = {
   readDailyBest: supabaseService.readDailyBest,
+  readDailyBestRecord: supabaseService.readDailyBestRecord,
   writeDailyScore: supabaseService.writeDailyScore,
 };
 

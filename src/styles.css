@@ -1504,6 +1504,35 @@ main > header:not(.home-title) h1, .mode-screen .home-title h1 { width: fit-cont
 .mode-medium { background-color: var(--toy-action-yellow); color: var(--toy-ink) !important; --button-edge: var(--toy-yellow-edge) !important; }
 .mode-hard { background-color: var(--toy-red); color: var(--toy-ink) !important; --button-edge: var(--toy-red-edge) !important; }
 .mode-murderer { background-color: var(--toy-action-purple); color: var(--toy-ink) !important; --button-edge: var(--toy-purple-edge) !important; }
+.mode-screen .difficulty-info-trigger.toy-button:not(.car) {
+  position: absolute;
+  inset-block: 2px;
+  inset-inline-end: 2px;
+  width: 3rem;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-inline-start: 1px solid color-mix(in oklab, var(--toy-ink) 24%, transparent);
+  border-start-end-radius: 1.1rem;
+  border-end-end-radius: 1.1rem;
+  background-color: transparent !important;
+  color: var(--toy-ink);
+  box-shadow: none;
+  translate: none;
+}
+.mode-screen .difficulty-info-trigger.toy-button:not(.car):hover:not(:disabled) {
+  background-color: color-mix(in oklab, currentColor 8%, transparent) !important;
+  filter: none;
+  translate: none;
+}
+.mode-screen .difficulty-info-trigger.toy-button:not(.car):active:not(:disabled) {
+  box-shadow: none;
+  translate: none;
+}
+html.dark .mode-screen .difficulty-info-trigger.toy-button:not(.car) {
+  border-inline-start-color: color-mix(in oklab, var(--foreground) 24%, transparent);
+  color: var(--foreground);
+}
 .race-lobby { gap: clamp(.55rem, 1.8vh, 1rem); overflow-y: auto; padding: clamp(.5rem, 2.5vh, 1.5rem); }
 .race-lobby-intro { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: .35rem; width: 100%; }
 .race-lobby-copy { display: grid; width: 100%; max-width: 44rem; min-width: 0; gap: .45rem; }
@@ -1544,6 +1573,15 @@ main > header:not(.home-title) h1, .mode-screen .home-title h1 { width: fit-cont
 .race-action-copy { display: grid; min-width: 0; gap: .2rem; }
 .race-action-copy strong { font-size: 1rem; line-height: 1.2; }
 .race-action-copy small { color: var(--toy-surface-muted); font-size: .78rem; font-weight: 500; line-height: 1.35; }
+html[lang="he"] .race-action {
+  direction: rtl;
+  justify-content: flex-start;
+  text-align: right;
+}
+html[lang="he"] .race-action-copy {
+  direction: rtl;
+  text-align: right;
+}
 .race-rules-dialog { text-align: start; }
 .race-rules-list { display: grid; gap: .7rem; margin: 0; padding-inline-start: 1.25rem; color: var(--toy-ink); line-height: 1.5; }
 @media (max-width: 600px) {
@@ -1935,4 +1973,14 @@ html.dark .mode-screen .home-title h1 {
 
 html.dark .level-picker .pack-card .pack-card-progress {
   color: var(--toy-ink);
+}
+
+html[lang="en"] :is(button, [role="button"], .toy-button),
+html[lang="en"] :is(button, [role="button"], .toy-button) :not(svg) {
+  text-align: left;
+}
+
+html[lang="he"] :is(button, [role="button"], .toy-button),
+html[lang="he"] :is(button, [role="button"], .toy-button) :not(svg) {
+  text-align: right;
 }

@@ -1,5 +1,5 @@
 // src/engine/daily-scores.ts
-import type { DailyScoreRemotePort, StoragePort } from "./contracts";
+import type { DailyScoreBest, DailyScoreRemotePort, StoragePort } from "./contracts";
 
 export type DailyScore = { date: string; solve_time: number; player_name: string };
 
@@ -13,6 +13,7 @@ const fallbackStorage: StoragePort = {
 
 const fallbackRemote: DailyScoreRemotePort = {
   readDailyBest: async () => null,
+  readDailyBestRecord: async () => null,
   writeDailyScore: async () => {},
 };
 
@@ -27,7 +28,14 @@ export async function getBestTime(
   date: string,
   remote: DailyScoreRemotePort = fallbackRemote,
 ): Promise<number | null> {
-  return remote.readDailyBest(date);
+  return (await getBestRecord(date, remote))?.solve_time ?? null;
+}
+
+export async function getBestRecord(
+  date: string,
+  remote: DailyScoreRemotePort = fallbackRemote,
+): Promise<DailyScoreBest | null> {
+  return remote.readDailyBestRecord(date);
 }
 
 /** בדיקה אם הזמן הנוכחי שובר את השיא העולמי */
@@ -40,28 +48,44 @@ export async function submitScore(
   score: DailyScore,
   storage: StoragePort = fallbackStorage,
   remote: DailyScoreRemotePort = fallbackRemote,
-): Promise<{ best: number | null; isRecord: boolean }> {
-  let best: number | null = null;
+): Promise<{ best: number | null; bestPlayerName: string | null; isRecord: boolean }> {
+  let bestRecord: DailyScoreBest | null = null;
   try {
-    best = await getBestTime(score.date, remote);
+    bestRecord = await getBestRecord(score.date, remote);
   } catch {
     saveMine(score, storage);
-    return { best: null, isRecord: false };
+    return { best: null, bestPlayerName: null, isRecord: false };
   }
 
-  const beaten = isRecord(score.solve_time, best);
+  const beaten = isRecord(score.solve_time, bestRecord?.solve_time ?? null);
 
   // שמירה בשרת הנתונים ובאחסון המקומי
   try {
     await remote.writeDailyScore(score);
   } catch {
     saveMine(score, storage);
-    return { best, isRecord: false };
+    return {
+      best: bestRecord?.solve_time ?? null,
+      bestPlayerName: bestRecord?.player_name ?? null,
+      isRecord: false,
+    };
   }
   saveMine(score, storage);
   if (beaten) storage.setItem(RECORDS_KEY, String(getWorldRecordCount(storage) + 1));
 
-  return { best, isRecord: beaten };
+  if (beaten) {
+    try {
+      bestRecord = await getBestRecord(score.date, remote);
+    } catch {
+      bestRecord = { solve_time: score.solve_time, player_name: score.player_name };
+    }
+  }
+
+  return {
+    best: bestRecord?.solve_time ?? null,
+    bestPlayerName: bestRecord?.player_name ?? null,
+    isRecord: beaten,
+  };
 }
 
 function saveMine(score: DailyScore, storage: StoragePort = fallbackStorage) {

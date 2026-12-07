@@ -60,6 +60,7 @@ export function useDailyGame({
   const [result, setResult] = useState<{
     time: number;
     best: number | null;
+    bestPlayerName: string | null;
     isRecord: boolean;
     coinsEarned: number;
     isFirstSolve: boolean;
@@ -219,13 +220,13 @@ export function useDailyGame({
         submitting.current = true;
         setWonAt(Date.now());
         const time = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
-        const name = storage.getItem("player_name") || "Player";
+        const name = blApi.profile.getProfile(storage).username;
 
         const isFirstSolve = !blApi.dailyScores.isSolvedOn(date, storage);
 
         void blApi.dailyScores
-  .submitScore({ date, solve_time: time, player_name: name }, storage, remoteScore)
-  .then((res) => {
+          .submitScore({ date, solve_time: time, player_name: name }, storage, remoteScore)
+          .then((res) => {
             let coinsEarned = 0;
             if (isFirstSolve) {
               coinsEarned += 30;

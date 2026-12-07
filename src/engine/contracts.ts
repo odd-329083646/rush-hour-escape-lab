@@ -16,7 +16,13 @@ export interface StoragePort {
  */
 export interface DailyScoreRemotePort {
   readDailyBest(date: string): Promise<number | null>;
+  readDailyBestRecord(date: string): Promise<DailyScoreBest | null>;
   writeDailyScore(score: { date: string; solve_time: number; player_name: string }): Promise<void>;
+}
+
+export interface DailyScoreBest {
+  solve_time: number;
+  player_name: string;
 }
 
 /**

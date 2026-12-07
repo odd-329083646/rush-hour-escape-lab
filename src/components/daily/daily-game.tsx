@@ -236,13 +236,22 @@ export function DailyGame({
               <span>{t("statTime", { t: blApi.dailyScores.fmtTime(result.time) })}</span>
               <span>{t("statPar", { n: par })}</span>
             </div>
-            {!result.isRecord && (
-              <p className="mt-1 text-sm">
-                {t("yourVsBest", {
-                  time: blApi.dailyScores.fmtTime(result.time),
-                  best: result.best != null ? blApi.dailyScores.fmtTime(result.best) : "—",
-                })}
-              </p>
+            {result.best !== null && (
+              <div className="mt-1 text-sm">
+                <p>
+                  {t("yourVsBest", {
+                    time: blApi.dailyScores.fmtTime(result.time),
+                    best: blApi.dailyScores.fmtTime(result.best),
+                  })}
+                </p>
+                {result.bestPlayerName && (
+                  <p>
+                    <bdi dir="auto">
+                      {t("dailyRecordHolder", { name: result.bestPlayerName })}
+                    </bdi>
+                  </p>
+                )}
+              </div>
             )}
 
             <div className="mt-3 flex justify-center">
@@ -262,7 +271,7 @@ export function DailyGame({
             <div className="victory-actions">
               <Button
                 variant="ghost"
-                className="victory-next"
+                className="chip"
                 onClick={() => {
                   setCalOpen(false);
                   reset(start);

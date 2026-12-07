@@ -32,7 +32,7 @@ export const Route = createFileRoute("/competitions")({
   },
   head: () => ({
     meta: [
-      { title: "Live 1v1 Tournament - Rush Hour Vanishing Cars" },
+      { title: "Live Duel Tournament - Rush Hour Vanishing Cars" },
       {
         name: "description",
         content:

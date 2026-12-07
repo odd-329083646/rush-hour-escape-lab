@@ -21,6 +21,8 @@ class SoundEngine {
   private musicWasActiveBeforeVictory = false;
   private musicActive = false;
   private musicAudio: HTMLAudioElement | null = null;
+  private musicAudioSource: MediaElementAudioSourceNode | null = null;
+  private musicAudioGain: GainNode | null = null;
   private musicTimer: number | null = null;
   private musicNodes = new Set<OscillatorNode>();
   private victoryNodes = new Set<OscillatorNode>();
@@ -123,7 +125,34 @@ class SoundEngine {
 
   private updateMusicVolume(): void {
     this.updateChannelGain(this.musicBus, this.musicGain());
-    if (this.musicAudio) this.musicAudio.volume = this.backgroundAudioVolume();
+    if (this.musicAudio && !this.musicAudioSource) {
+      this.musicAudio.volume = this.backgroundAudioVolume();
+    }
+  }
+
+  private routeMusicAudio(audio: HTMLAudioElement): boolean {
+    const ctx = this.ensureContext();
+    if (!ctx || typeof ctx.createMediaElementSource !== "function") return false;
+
+    try {
+      const source = ctx.createMediaElementSource(audio);
+      const gain = ctx.createGain();
+      gain.gain.value = 0.18;
+      source.connect(gain);
+      gain.connect(this.getChannelBus(ctx, "music"));
+      this.musicAudioSource = source;
+      this.musicAudioGain = gain;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private disconnectMusicAudio(): void {
+    this.musicAudioSource?.disconnect();
+    this.musicAudioGain?.disconnect();
+    this.musicAudioSource = null;
+    this.musicAudioGain = null;
   }
 
   private getChannelBus(ctx: AudioContext, channel: "music" | "sfx"): GainNode {
@@ -474,7 +503,7 @@ class SoundEngine {
         const audio = new Audio(AUDIO_ASSETS.bgm);
         this.musicAudio = audio;
         audio.loop = true;
-        audio.volume = this.backgroundAudioVolume();
+        audio.volume = this.routeMusicAudio(audio) ? 1 : this.backgroundAudioVolume();
         audio.onerror = () => this.startFallbackMusic(audio);
 
         const playback = audio.play();
@@ -485,6 +514,7 @@ class SoundEngine {
               if (this.musicAudio === audio) {
                 audio.onerror = null;
                 audio.pause();
+                this.disconnectMusicAudio();
                 this.musicAudio = null;
                 this.musicActive = false;
               }
@@ -510,6 +540,7 @@ class SoundEngine {
     if (this.musicAudio) {
       this.musicAudio.onerror = null;
       this.musicAudio.pause();
+      this.disconnectMusicAudio();
       this.musicAudio = null;
     }
 
@@ -583,6 +614,7 @@ class SoundEngine {
       } catch {
         // Ignore browser/media teardown errors.
       }
+      this.disconnectMusicAudio();
       this.musicAudio = null;
     }
 
@@ -620,7 +652,7 @@ class SoundEngine {
     if (!this.musicActive || !this.musicEnabled || this.victoryActive) return;
     if (this.musicAudio) {
       const audio = this.musicAudio;
-      audio.volume = this.backgroundAudioVolume();
+      if (!this.musicAudioSource) audio.volume = this.backgroundAudioVolume();
       try {
         const playback = audio.play();
         if (playback && typeof playback.catch === "function") {

@@ -115,13 +115,13 @@ export function getPlayerRecords(storage: StoragePort = fallbackStorage): Player
       total + Object.values(getSavedProgress(level, storage)).filter((s) => s?.stars > 0).length,
     0,
   );
-  const dailySolved = Object.values(getMySolves()).filter(
+  const dailySolved = Object.values(getMySolves(storage)).filter(
     (time) => Number.isFinite(time) && time >= 0,
   ).length;
   return {
     standardCompleted,
     dailySolved,
-    worldRecords: getWorldRecordCount(),
+    worldRecords: getWorldRecordCount(storage),
     ...tournamentStats(storage),
     coins: getCoins(storage),
   };

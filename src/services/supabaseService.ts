@@ -6,6 +6,7 @@ import type { GuestCredential } from "@/engine/tournament";
 import { getProfile } from "@/engine/profile";
 import { getCoins } from "@/engine/rewards";
 import { storageService } from "./storageService";
+import type { DailyScoreBest } from "@/engine/contracts";
 
 type RegisterFn = (args: {
   data: {
@@ -31,9 +32,18 @@ export async function ensureGuestCredential(register: RegisterFn): Promise<Guest
 }
 
 export async function readDailyBest(date: string): Promise<number | null> {
+  return (await readDailyBestRecord(date))?.solve_time ?? null;
+}
+
+export async function readDailyBestRecord(date: string): Promise<DailyScoreBest | null> {
   const { data, error } = await supabase.rpc("daily_best_time", { p_date: date });
   if (error) throw error;
-  return typeof data === "number" ? data : null;
+  const record = data?.[0];
+  if (!record || typeof record.player_name !== "string") return null;
+  const solveTime = Number(record.solve_time);
+  return Number.isFinite(solveTime)
+    ? { solve_time: solveTime, player_name: record.player_name }
+    : null;
 }
 
 export async function writeDailyScore(score: DailyScoreDO): Promise<void> {
