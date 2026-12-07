@@ -24,6 +24,21 @@ it("defaults dragging to ON and persists OFF across a cold device read", () => {
   storageService.resetCache();
   expect(result.current.dragEnabled).toBe(false);
 });
+it("defaults dark mode to OFF and persists reactive changes across a cold device read", () => {
+  const first = renderHook(useSettings);
+  const second = renderHook(useSettings);
+  expect(first.result.current.darkMode).toBe(false);
+
+  act(() => first.result.current.setDarkMode(true));
+  expect(second.result.current.darkMode).toBe(true);
+  expect(localStorage.getItem("darkMode")).toBe("true");
+
+  first.unmount();
+  second.unmount();
+  storageService.resetCache();
+  const restored = renderHook(useSettings);
+  expect(restored.result.current.darkMode).toBe(true);
+});
 it("persists separate music and effects volume settings", () => {
   const { result } = renderHook(useSettings);
   expect(result.current.musicVolume).toBe(1);

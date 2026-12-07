@@ -6,6 +6,8 @@ import {
   setControlSetting,
   getAudioVolume,
   setAudioVolume,
+  getDarkMode,
+  setDarkMode,
   storageService,
 } from "@/services/storageService";
 
@@ -31,9 +33,12 @@ export function useSettings() {
   const musicVolume = useSyncExternalStore(storageService.subscribe, readMusicVolume, defaultVolume);
   const sfxVolume = useSyncExternalStore(storageService.subscribe, readSfxVolume, defaultVolume);
   const panelsVisible = useSyncExternalStore(storageService.subscribe, getPanelsVisible, defaultOff);
+  const darkMode = useSyncExternalStore(storageService.subscribe, getDarkMode, defaultOff);
   return {
     panelsVisible,
     setPanelsVisible,
+    darkMode,
+    setDarkMode,
     dragEnabled,
     keyboardEnabled,
     setDragEnabled,

@@ -120,6 +120,14 @@ export function getPanelsVisible(): boolean {
   return false;
 }
 
+export function getDarkMode(): boolean {
+  return storageService.getItem("darkMode") === "true";
+}
+
+export function setDarkMode(enabled: boolean) {
+  storageService.setItem("darkMode", String(enabled));
+}
+
 export function setPanelsVisible(visible: boolean) {
   storageService.setItem("panelsVisible", String(visible));
 }

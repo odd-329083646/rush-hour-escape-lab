@@ -1553,3 +1553,386 @@ main > header:not(.home-title) h1, .mode-screen .home-title h1 { width: fit-cont
 @media (max-height: 600px) {
   .race-lobby { justify-content: flex-start; }
 }
+
+html.dark {
+  color-scheme: dark;
+  --background: oklch(0.16 0.025 255);
+  --foreground: oklch(0.96 0.015 250);
+  --card: oklch(0.2 0.035 255 / 0.94);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.18 0.035 255);
+  --popover-foreground: var(--foreground);
+  --secondary: oklch(0.38 0.1 250);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.25 0.035 255);
+  --muted-foreground: oklch(0.78 0.025 250);
+  --accent: oklch(0.38 0.12 295);
+  --accent-foreground: var(--foreground);
+  --border: oklch(0.48 0.06 250 / 0.7);
+  --input: oklch(0.4 0.04 255);
+  --ring: var(--toy-yellow);
+
+  --toy-navy: oklch(0.94 0.015 250);
+  --toy-black: oklch(0.08 0.02 255);
+  --toy-dim: oklch(0.1 0.025 255 / 0.72);
+  --toy-shadow: oklch(0.04 0.02 255 / 0.72);
+  --toy-highlight: oklch(1 0 0 / 0.1);
+  --toy-board: oklch(0.12 0.025 255);
+  --toy-grid: oklch(0.82 0.035 250 / 0.2);
+  --toy-panel-edge: oklch(0.09 0.025 255);
+  --toy-surface-background: linear-gradient(145deg, oklch(0.23 0.04 255), oklch(0.17 0.035 250));
+  --toy-surface-border: oklch(0.48 0.08 250);
+  --toy-surface-shadow: inset 0 1px 0 var(--toy-highlight), 0 5px 0 var(--toy-panel-edge), 0 12px 26px var(--toy-shadow);
+  --toy-surface-row-yellow: oklch(0.27 0.045 85);
+  --toy-surface-row-blue: oklch(0.24 0.045 250);
+  --toy-surface-muted: oklch(0.78 0.025 250);
+
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+html.dark body {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+html.dark .city-backdrop img {
+  filter: brightness(0.56) saturate(0.86);
+}
+
+html.dark .city-shade {
+  background:
+    linear-gradient(180deg, oklch(0.1 0.025 255 / 0.24), oklch(0.1 0.025 255 / 0.4)),
+    radial-gradient(ellipse at center, transparent 30%, var(--toy-dim) 100%);
+}
+
+html.dark .panel,
+html.dark .toy-dialog,
+html.dark .profile-glass,
+html.dark .modal-backdrop > .panel {
+  border-color: var(--border);
+  border-bottom-color: var(--toy-panel-edge);
+  background: var(--toy-surface-background);
+  color: var(--foreground);
+  box-shadow: var(--toy-surface-shadow);
+}
+
+html.dark .game-grid .panel {
+  background: oklch(0.16 0.035 255 / 0.88);
+  border-color: var(--border);
+}
+
+html.dark .toy-surface,
+html.dark .toy-dialog,
+html.dark .profile-glass,
+html.dark .modal-backdrop > .panel {
+  border-color: var(--toy-surface-border);
+  border-bottom-color: var(--toy-yellow-edge);
+  background: var(--toy-surface-background);
+  color: var(--foreground);
+}
+
+html.dark .modal-backdrop,
+html.dark .toy-dialog-overlay {
+  background: color-mix(in oklab, var(--background) 86%, transparent);
+}
+
+html.dark .toy-dialog h2,
+html.dark .profile-glass h2,
+html.dark .victory-banner h2,
+html.dark .toy-dialog .panel-title,
+html.dark .profile-glass .panel-title,
+html.dark .modal-backdrop > .panel h2,
+html.dark .modal-backdrop > .panel .panel-title {
+  color: var(--toy-yellow);
+  text-shadow: var(--toy-text-shadow);
+}
+
+html.dark .toy-dialog .text-muted-foreground,
+html.dark .profile-glass .text-muted-foreground,
+html.dark .victory-banner .text-muted-foreground,
+html.dark .modal-backdrop > .panel .text-muted-foreground,
+html.dark .modal-backdrop > .panel .audio-volume-label {
+  color: var(--muted-foreground);
+}
+
+html.dark .toy-dialog .border-border,
+html.dark .toy-dialog .divide-border,
+html.dark .modal-backdrop > .panel .border-border {
+  border-color: var(--border);
+}
+
+html.dark .toy-dialog input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark .toy-dialog select,
+html.dark .toy-dialog textarea,
+html.dark .profile-glass input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark .profile-glass select,
+html.dark .profile-glass textarea,
+html.dark .profile-glass input,
+html.dark .modal-backdrop > .panel input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark .modal-backdrop > .panel select,
+html.dark .modal-backdrop > .panel textarea {
+  border-color: var(--border);
+  background: oklch(0.12 0.025 255);
+  color: var(--foreground);
+}
+
+html.dark .toy-surface-row,
+html.dark .toy-dialog .audio-setting,
+html.dark .toy-dialog .pack-card,
+html.dark .profile-glass .profile-record,
+html.dark .modal-backdrop > .panel .audio-setting,
+html.dark .level-picker .pack-card,
+html.dark .life-option {
+  border-color: var(--border);
+  background: var(--toy-surface-row-blue);
+  color: var(--foreground);
+  box-shadow: inset 0 1px 0 var(--toy-highlight), 0 2px 0 var(--toy-panel-edge);
+}
+
+html.dark .toy-dialog .pack-card[data-unlocked="false"],
+html.dark .level-picker .pack-card[data-unlocked="false"] {
+  border-color: oklch(0.52 0.1 295);
+  background: oklch(0.22 0.055 295);
+}
+
+html.dark .modal-backdrop > .panel .ctrl,
+html.dark .modal-backdrop > .panel .settings-language-grid > .ctrl:nth-child(2):not([data-active="true"]) {
+  border-color: var(--border);
+  background-color: oklch(0.25 0.04 255) !important;
+  color: var(--foreground) !important;
+  --button-edge: var(--toy-panel-edge) !important;
+}
+
+html.dark .modal-backdrop > .panel .ctrl[data-active="true"] {
+  background-color: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+}
+
+html.dark .modal-backdrop > .panel .audio-volume-label output {
+  color: var(--foreground);
+}
+
+html.dark .level-picker .level-picker-header {
+  border-color: var(--border);
+  background: var(--toy-surface-row-yellow);
+  color: var(--foreground);
+}
+
+html.dark .level-picker .level-picker-title {
+  color: var(--foreground);
+}
+
+html.dark .level-picker .pack-card .text-muted-foreground,
+html.dark .toy-dialog .pack-card .text-muted-foreground,
+html.dark .profile-glass .profile-record .text-muted-foreground {
+  color: var(--muted-foreground);
+}
+
+html.dark .board {
+  background-color: var(--toy-board) !important;
+  border-color: var(--border);
+  box-shadow: inset 0 2px 8px var(--toy-shadow), 0 6px 0 var(--toy-panel-edge), 0 10px 22px var(--toy-shadow);
+}
+
+html.dark .cell {
+  background: oklch(0.2 0.035 255);
+  border-color: var(--toy-grid) !important;
+}
+
+html.dark .win,
+html.dark .win.veil {
+  background: var(--card);
+  color: var(--foreground);
+  border-color: var(--border);
+}
+
+html.dark .victory-banner {
+  border-color: var(--toy-yellow);
+  border-bottom-color: var(--toy-yellow-edge);
+  background: linear-gradient(155deg, oklch(0.29 0.09 85), oklch(0.22 0.07 60));
+  color: oklch(0.97 0.035 90);
+}
+
+html.dark .race-contender {
+  border-color: var(--border);
+  background: var(--toy-surface-background);
+  color: var(--foreground);
+  box-shadow: var(--toy-surface-shadow);
+}
+
+html.dark .race-contender h2,
+html.dark .race-contender p,
+html.dark .race-lobby-summary {
+  color: var(--foreground);
+}
+
+html.dark .race-contender p {
+  color: var(--muted-foreground);
+}
+
+html.dark .race-action-copy small {
+  color: var(--toy-ink);
+}
+
+html.dark .race-hud-card {
+  border-color: var(--border);
+  background: var(--toy-surface-row-blue);
+  color: var(--foreground);
+  box-shadow: 0 3px 0 var(--toy-panel-edge), 0 8px 18px var(--toy-shadow);
+}
+
+html.dark .race-action-icon {
+  background: oklch(0.32 0.07 250);
+}
+
+html.dark .race-rules-list {
+  color: var(--foreground);
+}
+
+html.dark .chip,
+html.dark .toy-button.chip {
+  border-color: oklch(0.5 0.055 250);
+  border-bottom-color: oklch(0.38 0.045 250);
+  background-color: oklch(0.23 0.035 255);
+  color: var(--foreground);
+  --button-edge: oklch(0.38 0.045 250);
+}
+
+html.dark .coins-badge {
+  border-color: oklch(0.6 0.12 80);
+  border-bottom-color: oklch(0.48 0.11 75);
+  background: oklch(0.27 0.055 78);
+  color: var(--toy-yellow);
+}
+
+html.dark .home-tag {
+  border: 1px solid oklch(0.54 0.055 250);
+  background: oklch(0.22 0.035 255);
+  color: var(--foreground);
+}
+
+html.dark .race-lobby-pill {
+  border-color: oklch(0.52 0.06 250);
+  background: oklch(0.22 0.035 255);
+  color: var(--foreground);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 2px 0 var(--toy-panel-edge);
+}
+
+html.dark .race-lobby-pill-prize {
+  border-color: oklch(0.61 0.12 82);
+  background: oklch(0.3 0.065 78);
+  color: oklch(0.95 0.08 88);
+}
+
+html.dark .toy-button.role-home,
+html.dark .toy-button.role-back {
+  border-color: oklch(0.54 0.09 245);
+  background-color: oklch(0.27 0.07 248) !important;
+  color: var(--foreground) !important;
+  --button-edge: oklch(0.17 0.05 248) !important;
+}
+
+html.dark .toy-button.role-settings {
+  border-color: oklch(0.56 0.12 295);
+  background-color: oklch(0.29 0.09 295) !important;
+  color: var(--foreground) !important;
+  --button-edge: oklch(0.18 0.07 295) !important;
+}
+
+html.dark .toy-button.role-levels,
+html.dark .toy-button.role-calendar {
+  border-color: oklch(0.58 0.12 145);
+  background-color: oklch(0.29 0.09 145) !important;
+  color: var(--foreground) !important;
+  --button-edge: oklch(0.17 0.07 145) !important;
+}
+
+html.dark .toy-button.role-reset,
+html.dark .toy-button.role-reset-confirm {
+  border-color: oklch(0.6 0.14 25);
+  background-color: oklch(0.34 0.13 25) !important;
+  color: var(--foreground) !important;
+  --button-edge: oklch(0.19 0.08 25) !important;
+}
+
+html.dark .toy-button.role-reset-cancel {
+  border-color: oklch(0.54 0.09 245);
+  background-color: oklch(0.27 0.07 248) !important;
+  color: var(--foreground) !important;
+  --button-edge: oklch(0.17 0.05 248) !important;
+}
+
+html.dark .level-picker .level-picker-unlock-button {
+  border-color: oklch(0.62 0.13 82);
+  background: oklch(0.34 0.1 78);
+  color: var(--foreground);
+}
+
+html.dark .level-picker .level-picker-close {
+  border-color: oklch(0.58 0.14 350);
+  background-color: oklch(0.32 0.1 350);
+  color: var(--foreground);
+  --button-edge: oklch(0.2 0.08 350);
+}
+
+html.dark .level-picker .pack-level-grid .level-tile,
+html.dark .level-picker .pack-level-grid .level-tile[data-active="true"] {
+  border-color: oklch(0.58 0.12 295);
+  background-color: oklch(0.29 0.09 295) !important;
+  color: var(--foreground) !important;
+  --button-edge: oklch(0.18 0.07 295) !important;
+}
+
+html.dark .level-picker .pack-level-grid .level-tile[data-active="true"] {
+  border-color: oklch(0.66 0.1 245);
+  background-color: oklch(0.3 0.08 245) !important;
+  outline-color: oklch(0.66 0.1 245);
+  --button-edge: oklch(0.18 0.06 245) !important;
+}
+
+html.dark .mode-entry.mode-easy {
+  border-color: oklch(0.58 0.12 145);
+  background-color: oklch(0.3 0.1 145) !important;
+  color: var(--foreground) !important;
+  --button-edge: oklch(0.18 0.07 145) !important;
+}
+
+html.dark .mode-entry.mode-medium {
+  border-color: oklch(0.66 0.13 82);
+  background-color: oklch(0.36 0.1 78) !important;
+  color: var(--foreground) !important;
+  --button-edge: oklch(0.22 0.08 78) !important;
+}
+
+html.dark .mode-entry.mode-hard {
+  border-color: oklch(0.6 0.14 25);
+  background-color: oklch(0.34 0.13 25) !important;
+  color: var(--foreground) !important;
+  --button-edge: oklch(0.19 0.08 25) !important;
+}
+
+html.dark .mode-entry.mode-murderer {
+  border-color: oklch(0.58 0.12 295);
+  background-color: oklch(0.3 0.1 295) !important;
+  color: var(--foreground) !important;
+  --button-edge: oklch(0.18 0.07 295) !important;
+}
+
+html.dark main > header:not(.home-title) h1,
+html.dark .mode-screen .home-title h1 {
+  border-color: var(--border);
+  border-bottom-color: var(--toy-panel-edge);
+  background: oklch(0.22 0.04 255);
+  color: var(--foreground);
+  text-shadow: 0 2px 3px var(--toy-shadow);
+  box-shadow: inset 0 1px 0 var(--toy-highlight), 0 3px 0 var(--toy-panel-edge);
+}
+
+html.dark .mode-screen .home-title h1 {
+  border-color: var(--toy-yellow);
+}
+
+html.dark .level-picker .pack-card .pack-card-progress {
+  color: var(--toy-ink);
+}

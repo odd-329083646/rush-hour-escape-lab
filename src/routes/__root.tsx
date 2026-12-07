@@ -17,6 +17,7 @@ import { applyDocumentLang, useI18n } from "../lib/i18n";
 import { Toaster } from "@/components/ui/sonner";
 import { useProfileSync } from "@/hooks/useProfile";
 import { useAudioSync } from "@/hooks/useAudio";
+import { useSettings } from "@/hooks/useSettings";
 import portraitCity from "@/assets/toy-city-portrait.jpg.asset.json";
 import landscapeCity from "@/assets/toy-city-landscape.jpg.asset.json";
 import { DuelInvitationsProvider } from "@/hooks/useDuelInvitations";
@@ -128,9 +129,14 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   useProfileSync();
   useAudioSync();
+  const { darkMode } = useSettings();
   const { queryClient } = Route.useRouteContext();
 
   useI18n();
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", darkMode);
+  }, [darkMode]);
 
   useEffect(() => {
     // Recover from stale chunks after a rebuild/deploy: reload once.

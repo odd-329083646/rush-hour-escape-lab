@@ -3,6 +3,7 @@ import {
   ChevronRight,
   GraduationCap,
   Keyboard,
+  Moon,
   Move,
   PanelsLeftRight,
   Settings,
@@ -41,6 +42,8 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
   const {
     panelsVisible,
     setPanelsVisible,
+    darkMode,
+    setDarkMode,
     dragEnabled,
     keyboardEnabled,
     setDragEnabled,
@@ -98,6 +101,21 @@ function SettingsDialog({ onClose }: { onClose: () => void }) {
         <section className="flex flex-col gap-3 border-t border-border pt-4">
           <h3 className="panel-title mb-0">{t("controls")}</h3>
           <AudioSwitches />
+          <label className="flex items-center justify-between gap-3 text-sm" htmlFor="dark-mode">
+            <span className="flex items-center gap-2">
+              <Moon className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <span className="flex flex-col">
+                <span>{t("darkMode")}</span>
+                <span className="text-xs text-muted-foreground">{t("darkModeDescription")}</span>
+              </span>
+            </span>
+            <Switch
+              aria-label={t("darkMode")}
+              id="dark-mode"
+              checked={darkMode}
+              onCheckedChange={setDarkMode}
+            />
+          </label>
           <label
             className="flex items-center justify-between gap-3 text-sm"
             htmlFor="panels-visible"
