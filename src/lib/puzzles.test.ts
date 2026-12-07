@@ -56,26 +56,33 @@ it("sorts tier puzzles globally by par and canonical board while preserving sour
 
 describe("stable puzzle packs", () => {
   const seedCatalogue = () =>
-    Array.from({ length: 541 }, (_, sourceIndex) => ({
+    Array.from({ length: 1300 }, (_, sourceIndex) => ({
       par: 5 + (sourceIndex % 5) * 10,
       cars: FIXTURE,
       sourceIndex,
     }));
 
-  it("creates varied packs of about 50 with continuous global numbering", () => {
+  it("creates sequential 50-level packs with continuous global numbering", () => {
     const packs = getPuzzlePacks(seedCatalogue());
 
-    expect(packs.map((pack) => pack.levels.length)).toEqual([
-      50, 50, 49, 49, 49, 49, 49, 49, 49, 49, 49,
-    ]);
+    expect(packs).toHaveLength(26);
+    expect(packs.map((pack) => pack.levels.length)).toEqual(Array(26).fill(50));
+    for (const [packIndex, pack] of packs.entries()) {
+      expect(pack.packNumber).toBe(packIndex + 1);
+      expect(
+        pack.levels
+          .map(({ puzzle }) => puzzle.sourceIndex)
+          .sort((a, b) => (a ?? -1) - (b ?? -1)),
+      ).toEqual(Array.from({ length: 50 }, (_, index) => packIndex * 50 + index));
+    }
     expect(packs.flatMap((pack) => pack.levels.map((level) => level.globalLevelNumber))).toEqual(
-      Array.from({ length: 541 }, (_, index) => index + 1),
+      Array.from({ length: 1300 }, (_, index) => index + 1),
     );
     expect(
       packs.flatMap((pack) => pack.levels.map((level) => level.packLevelNumber)),
     ).toEqual(packs.flatMap((pack) => pack.levels.map((_, index) => index + 1)));
     expect(packs.flatMap((pack) => pack.levels.map((level) => level.globalIdx))).toEqual(
-      Array.from({ length: 541 }, (_, index) => index),
+      Array.from({ length: 1300 }, (_, index) => index),
     );
     expect(
       packs
@@ -87,23 +94,24 @@ describe("stable puzzle packs", () => {
     }
   });
 
-  it("keeps complete earlier packs stable as appended puzzles fill and extend the last pack", () => {
+  it("keeps complete packs stable when later puzzles start a new pack", () => {
     const initial = getPuzzlePacks(seedCatalogue());
     const appended = seedCatalogue();
-    for (let sourceIndex = 541; sourceIndex <= 542; sourceIndex++) {
+    for (let sourceIndex = 1300; sourceIndex <= 1301; sourceIndex++) {
       appended.push({ par: 5 + (sourceIndex % 5) * 10, cars: FIXTURE, sourceIndex });
     }
     const updated = getPuzzlePacks(appended);
 
-    for (let packIndex = 0; packIndex < 10; packIndex++) {
+    for (let packIndex = 0; packIndex < 26; packIndex++) {
       expect(updated[packIndex]?.levels.map(({ progressIdx }) => progressIdx)).toEqual(
         initial[packIndex]?.levels.map(({ progressIdx }) => progressIdx),
       );
     }
-    expect(updated[10]?.levels).toHaveLength(50);
-    expect(updated[11]?.levels.map(({ progressIdx }) => progressIdx)).toEqual([542]);
+    expect(
+      updated[26]?.levels.map(({ progressIdx }) => progressIdx).sort((a, b) => a - b),
+    ).toEqual([1300, 1301]);
     expect(updated.flatMap((pack) => pack.levels.map((level) => level.globalLevelNumber))).toEqual(
-      Array.from({ length: 543 }, (_, index) => index + 1),
+      Array.from({ length: 1302 }, (_, index) => index + 1),
     );
   });
 

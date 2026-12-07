@@ -452,14 +452,6 @@ export const TIERS: TierConfig[] = [
 ];
 
 export const PUZZLE_PACK_SIZE = 50;
-// This source-index spread preserves the existing 541-puzzle packs as the catalogue grows.
-const PACK_SEED_CATALOGUE_SIZE = 541;
-const PACK_SEED_COUNT = Math.ceil(PACK_SEED_CATALOGUE_SIZE / PUZZLE_PACK_SIZE);
-const LAST_SEED_PACK_ITEM_COUNT =
-  Math.floor(
-    (PACK_SEED_CATALOGUE_SIZE - 1 - (PACK_SEED_COUNT - 1)) / PACK_SEED_COUNT,
-  ) + 1;
-const REMAINING_LAST_SEED_PACK_SLOTS = PUZZLE_PACK_SIZE - LAST_SEED_PACK_ITEM_COUNT;
 
 export interface PuzzlePackLevel {
   puzzle: PuzzleCatalogueItem;
@@ -473,17 +465,6 @@ export interface PuzzlePack {
   packIndex: number;
   packNumber: number;
   levels: PuzzlePackLevel[];
-}
-
-function packIndexForSource(sourceIndex: number, useSeedDistribution: boolean): number {
-  if (!useSeedDistribution) return Math.floor(sourceIndex / PUZZLE_PACK_SIZE);
-  if (sourceIndex < PACK_SEED_CATALOGUE_SIZE) return sourceIndex % PACK_SEED_COUNT;
-  const appendedIndex = sourceIndex - PACK_SEED_CATALOGUE_SIZE;
-  if (appendedIndex < REMAINING_LAST_SEED_PACK_SLOTS) return PACK_SEED_COUNT - 1;
-  return (
-    PACK_SEED_COUNT +
-    Math.floor((appendedIndex - REMAINING_LAST_SEED_PACK_SLOTS) / PUZZLE_PACK_SIZE)
-  );
 }
 
 export function getPuzzlesForTier(
@@ -544,25 +525,24 @@ function boardSignature(puzzle: PuzzleCatalogueItem): string {
   );
 }
 
-/** Packs spread the original catalogue across difficulty bands and keep appended entries stable. */
+/** Groups sequential source ranges into packs, then sorts each pack by difficulty. */
 export function sortPuzzleCatalogue(
   puzzles: readonly PuzzleCatalogueItem[],
 ): PuzzleCatalogueItem[] {
-  const sourceItems = puzzles.map((puzzle, originalIndex) => ({
-    puzzle,
-    sourceIndex: puzzle.sourceIndex ?? originalIndex,
-  }));
-  const useSeedDistribution = sourceItems.some(
-    ({ sourceIndex }) => sourceIndex >= PACK_SEED_CATALOGUE_SIZE - 1,
-  );
+  const sourceItems = puzzles
+    .map((puzzle, originalIndex) => ({
+      puzzle,
+      sourceIndex: puzzle.sourceIndex ?? originalIndex,
+    }))
+    .sort((a, b) => a.sourceIndex - b.sourceIndex);
   const grouped = new Map<number, typeof sourceItems>();
 
-  for (const item of sourceItems) {
-    const packIndex = packIndexForSource(item.sourceIndex, useSeedDistribution);
+  sourceItems.forEach((item, catalogueIndex) => {
+    const packIndex = Math.floor(catalogueIndex / PUZZLE_PACK_SIZE);
     const pack = grouped.get(packIndex);
     if (pack) pack.push(item);
     else grouped.set(packIndex, [item]);
-  }
+  });
 
   const ordered: PuzzleCatalogueItem[] = [];
   for (const packIndex of [...grouped.keys()].sort((a, b) => a - b)) {

@@ -74,7 +74,7 @@ describe("loadPuzzlesAsync", () => {
     expect(IS_OFFLINE_MODE).toBe(false);
   });
 
-  it("assigns contiguous global numbers to 541 puzzles and forms stable-sized packs", async () => {
+  it("assigns contiguous global numbers to 1,300 puzzles in 26 sequential packs", async () => {
     const raw = readRawPuzzles() as PuzzleRaw[];
     vi.stubGlobal(
       "fetch",
@@ -84,19 +84,21 @@ describe("loadPuzzlesAsync", () => {
     const loaded = await loadPuzzlesAsync(puzzleRepository);
 
     const packs = getPuzzlePacks(loaded);
-    expect(loaded).toHaveLength(541);
-    expect(packs.map((pack) => pack.levels.length)).toEqual([
-      50, 50, 49, 49, 49, 49, 49, 49, 49, 49, 49,
-    ]);
+    expect(loaded).toHaveLength(1300);
+    expect(packs).toHaveLength(26);
+    expect(packs.map((pack) => pack.levels.length)).toEqual(Array(26).fill(50));
     expect(packs.flatMap((pack) => pack.levels.map((puzzle) => puzzle.globalLevelNumber))).toEqual(
-      Array.from({ length: 541 }, (_, index) => index + 1),
+      Array.from({ length: 1300 }, (_, index) => index + 1),
     );
     expect(new Set(packs.flatMap((pack) => pack.levels.map((puzzle) => puzzle.progressIdx))).size)
-      .toBe(541);
-    for (const pack of packs) {
-      const pars = pack.levels.map(({ puzzle }) => puzzle.par);
-      expect(new Set(pars).size).toBeGreaterThanOrEqual(3);
-      expect(Math.max(...pars) - Math.min(...pars)).toBeGreaterThanOrEqual(10);
+      .toBe(1300);
+    for (const [packIndex, pack] of packs.entries()) {
+      expect(pack.packNumber).toBe(packIndex + 1);
+      expect(
+        pack.levels
+          .map(({ puzzle }) => puzzle.sourceIndex)
+          .sort((a, b) => (a ?? -1) - (b ?? -1)),
+      ).toEqual(Array.from({ length: 50 }, (_, index) => packIndex * 50 + index));
     }
 
     const firstTier = TIERS[0];
