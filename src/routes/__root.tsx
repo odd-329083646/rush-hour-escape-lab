@@ -84,8 +84,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Rush Hour - Vanishing Cars Edition" },
-      { name: "description", content: "A Rush Hour style parking puzzle." },
+      {
+        title:
+          "Rush Hour - Vanishing Cars Edition | שעת שיא - גרסת המכוניות המוסתרות",
+      },
+      {
+        name: "description",
+        content:
+          "שחקו אונליין במשחק שעת שיא (Rush Hour) בגרסת המכוניות המוסתרות - משחק חשיבה ואתגרי חניה מאתגרים. A Rush Hour style parking puzzle with vanishing cars.",
+      },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
