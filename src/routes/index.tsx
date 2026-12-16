@@ -31,6 +31,14 @@ export const Route = createFileRoute("/")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [
+      {
+        rel: "preload",
+        as: "image",
+        href: "/rush-hour-logo-clean.webp",
+        type: "image/webp",
+      },
+    ],
   }),
   component: Index,
 });
@@ -102,7 +110,6 @@ function Index() {
               className="home-logo w-auto object-contain"
               src={rushHourLogo.url}
               alt="Rush Hour"
-              fetchPriority="high"
             />
           </picture>
         </h1>

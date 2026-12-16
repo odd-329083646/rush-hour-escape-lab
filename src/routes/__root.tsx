@@ -101,6 +101,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap",
       },
       { rel: "stylesheet", href: appCss },
+      {
+        rel: "preload",
+        as: "image",
+        href: "/toy-city-landscape.webp",
+        type: "image/webp",
+        media: "(min-width: 768px)",
+      },
+      {
+        rel: "preload",
+        as: "image",
+        href: "/toy-city-portrait.webp",
+        type: "image/webp",
+        media: "(max-width: 767px)",
+      },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
     ],
   }),
@@ -125,7 +139,7 @@ function RootShell({ children }: { children: ReactNode }) {
           />
           <source media="(min-width: 768px)" srcSet={landscapeCity.url} />
           <source type="image/webp" srcSet="/toy-city-portrait.webp" />
-          <img src={portraitCity.url} alt="" fetchPriority="high" />
+          <img src={portraitCity.url} alt="" />
         </picture>
         <div className="city-shade" aria-hidden="true" />
         {children}
