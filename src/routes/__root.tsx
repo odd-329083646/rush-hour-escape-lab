@@ -118,7 +118,13 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         <picture className="city-backdrop" aria-hidden="true">
+          <source
+            type="image/webp"
+            media="(min-width: 768px)"
+            srcSet="/toy-city-landscape.webp"
+          />
           <source media="(min-width: 768px)" srcSet={landscapeCity.url} />
+          <source type="image/webp" srcSet="/toy-city-portrait.webp" />
           <img src={portraitCity.url} alt="" fetchPriority="high" />
         </picture>
         <div className="city-shade" aria-hidden="true" />

@@ -4,7 +4,7 @@ import rushHourLogo from "@/assets/rush-hour-logo-clean.png.asset.json";
 import { Button } from "@/components/ui/button";
 import { useMainMenu } from "@/hooks/useMainMenu";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { type TKey } from "@/lib/i18n";
+import { translate, type TKey } from "@/lib/i18n";
 import { SettingsButton } from "@/components/settings-dialog";
 import { AudioToggle } from "@/components/sound-toggle";
 import { CoinsBadge } from "@/components/coins-badge";
@@ -13,16 +13,20 @@ import { CalendarDays, ChevronRight, Gamepad2, Trophy, type LucideIcon } from "l
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Rush Hour - Vanishing Cars Edition | Main Menu" },
+      {
+        title: `${translate("en", "homeSeoTitle")} | ${translate("he", "homeSeoTitle")}`,
+      },
       {
         name: "description",
-        content:
-          "Pick how you want to play: regular parking lots, the daily challenge, or competitions.",
+        content: `${translate("en", "homeSeoDescription")} ${translate("he", "homeSeoDescription")}`,
       },
-      { property: "og:title", content: "Rush Hour - Vanishing Cars Edition" },
+      {
+        property: "og:title",
+        content: `${translate("en", "homeSeoTitle")} | ${translate("he", "homeSeoTitle")}`,
+      },
       {
         property: "og:description",
-        content: "Regular games, a daily challenge and competitions — pick your way in.",
+        content: `${translate("en", "homeSeoDescription")} ${translate("he", "homeSeoDescription")}`,
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -92,13 +96,15 @@ function Index() {
           {t("parkingPuzzle")}
         </p>
         <h1 className="home-logo-title">
-          <span className="sr-only">Rush Hour</span>
-          <img
-            className="home-logo w-auto object-contain"
-            src={rushHourLogo.url}
-            alt=""
-            fetchPriority="high"
-          />
+          <picture>
+            <source type="image/webp" srcSet="/rush-hour-logo-clean.webp" />
+            <img
+              className="home-logo w-auto object-contain"
+              src={rushHourLogo.url}
+              alt="Rush Hour"
+              fetchPriority="high"
+            />
+          </picture>
         </h1>
         <p className="home-edition mt-1 font-display text-base font-semibold sm:text-xl">
           {t("edition")}

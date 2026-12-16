@@ -141,6 +141,9 @@ const en = {
   comingSoon: "Coming soon",
   solvedBadge: "Solved",
   tagline: "Slide the cars out of the lot and free the red one.",
+  homeSeoTitle: "Rush Hour Online: Parking Puzzle Game",
+  homeSeoDescription:
+    "Play Rush Hour online: slide cars to free the red one, solve parking puzzles, take on daily challenges, and race other players.",
   chooseMode: "Choose a mode",
   "level.easy": "Easy",
   "level.medium": "Medium",
@@ -445,6 +448,9 @@ const he: Record<TKey, string> = {
   comingSoon: "בקרוב",
   solvedBadge: "נפתר",
   tagline: "הזיזו את המכוניות ושחררו את המכונית האדומה.",
+  homeSeoTitle: "שעת שיא אונליין: משחק פאזל חניה",
+  homeSeoDescription:
+    "שחקו בשעת שיא אונליין: הזיזו מכוניות כדי לשחרר את האדומה, פתרו חידות חניה, אתגרו את עצמכם במשחק היומי והתחרו בשחקנים אחרים.",
   chooseMode: "בחר רמת קושי",
   "level.easy": "קל",
   "level.medium": "בינוני",
