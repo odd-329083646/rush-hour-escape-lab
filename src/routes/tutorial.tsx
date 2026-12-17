@@ -34,6 +34,12 @@ export const Route = createFileRoute("/tutorial")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [
+      {
+        rel: "canonical",
+        href: "https://rush-hour-escape-lab.vercel.app/",
+      },
+    ],
   }),
   component: Tutorial,
 });
