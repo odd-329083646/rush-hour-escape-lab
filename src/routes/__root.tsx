@@ -12,7 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { blApi } from "@/engine/blApi";
-import { applyDocumentLang, useI18n } from "../lib/i18n";
+import { applyDocumentLang, getLang, translate, useI18n } from "../lib/i18n";
 import { Toaster } from "@/components/ui/sonner";
 import { useProfileSync } from "@/hooks/useProfile";
 import { useAudioSync } from "@/hooks/useAudio";
@@ -80,44 +80,42 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      {
-        title:
-          "Rush Hour - Vanishing Cars Edition | שעת שיא - גרסת המכוניות המוסתרות",
-      },
-      {
-        name: "description",
-        content:
-          "שחקו אונליין במשחק שעת שיא (Rush Hour) בגרסת המכוניות המוסתרות - משחק חשיבה ואתגרי חניה מאתגרים. A Rush Hour style parking puzzle with vanishing cars.",
-      },
-    ],
-    links: [
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap",
-      },
-      { rel: "stylesheet", href: appCss },
-      {
-        rel: "preload",
-        as: "image",
-        href: "/toy-city-landscape.webp",
-        type: "image/webp",
-        media: "(min-width: 768px)",
-      },
-      {
-        rel: "preload",
-        as: "image",
-        href: "/toy-city-portrait.webp",
-        type: "image/webp",
-        media: "(max-width: 767px)",
-      },
-      { rel: "icon", href: "/favicon.png", type: "image/png" },
-    ],
-  }),
+  head: () => {
+    const lang = getLang();
+    const title = translate(lang, "homeSeoTitle");
+    const description = translate(lang, "homeSeoDescription");
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1" },
+        { title },
+        { name: "description", content: description },
+      ],
+      links: [
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        {
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap",
+        },
+        { rel: "stylesheet", href: appCss },
+        {
+          rel: "preload",
+          as: "image",
+          href: "/toy-city-landscape.webp",
+          type: "image/webp",
+          media: "(min-width: 768px)",
+        },
+        {
+          rel: "preload",
+          as: "image",
+          href: "/toy-city-portrait.webp",
+          type: "image/webp",
+          media: "(max-width: 767px)",
+        },
+        { rel: "icon", href: "/favicon.png", type: "image/png" },
+      ],
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -126,7 +124,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" dir="ltr">
+    <html lang="he" dir="rtl">
       <head>
         <HeadContent />
       </head>

@@ -4,42 +4,36 @@ import rushHourLogo from "@/assets/rush-hour-logo-clean.png.asset.json";
 import { Button } from "@/components/ui/button";
 import { useMainMenu } from "@/hooks/useMainMenu";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { translate, type TKey } from "@/lib/i18n";
+import { getLang, translate, type TKey } from "@/lib/i18n";
 import { SettingsButton } from "@/components/settings-dialog";
 import { AudioToggle } from "@/components/sound-toggle";
 import { CoinsBadge } from "@/components/coins-badge";
 import { CalendarDays, ChevronRight, Gamepad2, Trophy, type LucideIcon } from "lucide-react";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      {
-        title: `${translate("en", "homeSeoTitle")} | ${translate("he", "homeSeoTitle")}`,
-      },
-      {
-        name: "description",
-        content: `${translate("en", "homeSeoDescription")} ${translate("he", "homeSeoDescription")}`,
-      },
-      {
-        property: "og:title",
-        content: `${translate("en", "homeSeoTitle")} | ${translate("he", "homeSeoTitle")}`,
-      },
-      {
-        property: "og:description",
-        content: `${translate("en", "homeSeoDescription")} ${translate("he", "homeSeoDescription")}`,
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-    links: [
-      {
-        rel: "preload",
-        as: "image",
-        href: "/rush-hour-logo-clean.webp",
-        type: "image/webp",
-      },
-    ],
-  }),
+  head: () => {
+    const lang = getLang();
+    const title = translate(lang, "homeSeoTitle");
+    const description = translate(lang, "homeSeoDescription");
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+      links: [
+        {
+          rel: "preload",
+          as: "image",
+          href: "/rush-hour-logo-clean.webp",
+          type: "image/webp",
+        },
+      ],
+    };
+  },
   component: Index,
 });
 

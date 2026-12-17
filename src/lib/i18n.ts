@@ -448,7 +448,7 @@ const he: Record<TKey, string> = {
   comingSoon: "בקרוב",
   solvedBadge: "נפתר",
   tagline: "שעת שיא - גרסת המכוניות המוסתרות: הזיזו את המכוניות ושחררו את המכונית האדומה.",
-  homeSeoTitle: " שעת שיא אונליין: משחק פאזל חניה עם מכוניות מוסתרות",
+  homeSeoTitle: "שעת שיא אונליין: משחק פאזל חניה עם מכוניות מוסתרות",
   homeSeoDescription:
     "שחקו בשעת שיא אונליין: הזיזו מכוניות כדי לשחרר את האדומה, פתרו חידות חניה, אתגרו את עצמכם במשחק היומי והתחרו בשחקנים אחרים.",
   chooseMode: "בחר רמת קושי",
@@ -631,13 +631,14 @@ export function translateError(lang: Lang, msg: string): string {
 const listeners = new Set<() => void>();
 function read(): Lang {
   try {
-    return storageService.getItem(KEY) === "he" ? "he" : "en";
+    const saved = storageService.getItem(KEY);
+    return saved === "en" || saved === "he" ? saved : "he";
   } catch {
-    return "en";
+    return "he";
   }
 }
 export function getLang(): Lang {
-  return typeof window === "undefined" ? "en" : read();
+  return typeof window === "undefined" ? "he" : read();
 }
 export function setLang(l: Lang) {
   storageService.setItem(KEY, l);
@@ -646,7 +647,7 @@ export function setLang(l: Lang) {
 }
 export function applyDocumentLang(l: Lang = getLang()) {
   document.documentElement.lang = l;
-  document.documentElement.dir = "ltr";
+  document.documentElement.dir = l === "he" ? "rtl" : "ltr";
 }
 function subscribe(f: () => void) {
   listeners.add(f);
@@ -654,7 +655,7 @@ function subscribe(f: () => void) {
 }
 
 export function useI18n() {
-  const lang = useSyncExternalStore(subscribe, getLang, () => "en" as Lang);
+  const lang = useSyncExternalStore(subscribe, getLang, () => "he" as Lang);
   return {
     lang,
     dir: "ltr" as const,
