@@ -12,16 +12,24 @@ import { GameArena } from "@/components/game-board";
 export const Route = createFileRoute("/tutorial")({
   head: () => ({
     meta: [
-      { title: "Tutorial - Rush Hour Vanishing Cars" },
+      {
+        title:
+          "Rush Hour - Vanishing Cars Edition | שעת שיא - גרסת המכוניות המוסתרות - מדריך",
+      },
       {
         name: "description",
         content:
-          "Learn Rush Hour Vanishing Cars in 4 interactive lessons: the goal, movement, invisible cars and plan mode.",
+          "שחקו בשעת שיא - גרסת המכוניות המוסתרות (Rush Hour - Vanishing Cars Edition): למדו את כל החוקים ב-4 שיעורים אינטראקטיביים כולל מכוניות מוסתרות ומצב תכנון. Learn Rush Hour Vanishing Cars in 4 interactive lessons.",
       },
-      { property: "og:title", content: "Tutorial - Rush Hour Vanishing Cars" },
+      {
+        property: "og:title",
+        content:
+          "Rush Hour - Vanishing Cars Edition | שעת שיא - גרסת המכוניות המוסתרות",
+      },
       {
         property: "og:description",
-        content: "4 interactive lessons that teach every rule. Finish to earn 50 coins.",
+        content:
+          "4 שיעורים אינטראקטיביים למשחק שעת שיא - גרסת המכוניות המוסתרות. סיימו וזכו ב-50 מטבעות.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
